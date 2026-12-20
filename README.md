@@ -35,14 +35,17 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
   - editor panel position: left (default), right, top or bottom;
   - enable/disable live updates from the editor;
   - update delay after typing stops: 0.5 s to 5 s (default 1 s).
-- The editor content is persisted locally and restored automatically
-  at startup when no other file is passed from the command line.
+- At startup, the last opened or saved local file is reopened when
+  **Reopen last file at startup** is enabled; otherwise the default demo is
+  loaded.
 - Interface, menus and dialogs localized into 32 languages based on the system
   language, with no manual language selector and English fallback.
 - Specification reload (`Ctrl+R`), filtering, deep linking, request duration,
   authorization persistence and online validator disabled.
 - Single window: opening a file from a second instance loads it in the existing
   window. A file can also be passed from the command line.
+- If the editor contains unsaved changes, closing the application asks for
+  confirmation and warns that the changes will be lost.
 - Electron security: `contextIsolation`, `sandbox`, no `nodeIntegration`,
   minimal preload, CSP, external navigation blocked and new windows opened in
   the system browser.
@@ -121,11 +124,16 @@ Package versions are computed at build time as
 
 ```bash
 # All configured targets: deb, rpm, AppImage, snap
+# (removes previous packages before rebuilding)
 npm run dist
-# equivalent:
-npx electron-builder
 
-# Single target
+# Single target (removes the previous package of that target before rebuilding)
+npm run dist-deb
+npm run dist-rpm
+npm run dist-appimage
+npm run dist-snap
+
+# Equivalent npx commands
 npx electron-builder --linux deb
 npx electron-builder --linux rpm
 npx electron-builder --linux AppImage
@@ -134,9 +142,6 @@ npx electron-builder --linux snap
 # Unpacked directory only (dist/linux-unpacked)
 npm run pack
 ```
-
-The scripts `npm run dist:deb`, `dist:rpm`, `dist:appimage` and `dist:snap`
-are also available.
 
 Artifacts produced on x86_64 (with example version `5.36.0-377333b`):
 
@@ -172,10 +177,12 @@ sudo snap remove swagger-ui-desktop
 
 ## Usage
 
-- At startup the editor content saved in `localStorage` is restored and used
-  for the live preview, unless a specification file is passed on the command
-  line (in which case that file is opened). With no saved content, the bundled
-  OpenAPI 3.0 Petstore demo specification is loaded.
+- At startup, if a specification file is passed on the command line, that file
+  is opened. Otherwise, when **Reopen last file at startup** is enabled and a
+  local file path was saved in `localStorage`, the last opened or saved file is
+  reopened from disk and remains the direct target of **Save**. Otherwise,
+  including when the setting is disabled or no saved file path exists, the
+  bundled **OpenAPI 3.0 Petstore** demo specification is loaded.
 - **Open file** (`Ctrl+O`) opens the picker for a `.yaml`, `.yml` or `.json`
   file.
 - **Open URL** (`Ctrl+Shift+O`) asks for the URL of a remote specification.
@@ -185,17 +192,20 @@ sudo snap remove swagger-ui-desktop
   application menu under **Settings → Editor position** (left, right, top or
   bottom); drag the separator to resize it (or use the arrow keys when the
   separator is focused).
-- From **Settings** you can also disable/enable **Live updates** and choose the
-  **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s). When
-  live updates are enabled, Swagger UI refreshes automatically after the
-  configured delay; the header status shows `Modified`, `Up to date` or
-  `Invalid specification`. When the status is `Modified`, clicking the status
-  badge applies the editor changes to Swagger UI immediately (useful when live
-  updates are disabled or before the delay expires).
+- From **Settings** you can also disable/enable **Live updates**, choose the
+  **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s), and
+  toggle **Reopen last file at startup** (enabled by default). When live updates are
+  enabled, Swagger UI refreshes automatically after the configured delay; the
+  header status shows `Modified`, `Up to date` or `Invalid specification`. When
+  the status is `Modified`, clicking the status badge applies the editor
+  changes to Swagger UI immediately (useful when live updates are disabled or
+  before the delay expires).
 - **Save** (`Ctrl+S`, also in **File → Save**) writes the editor content
   straight back to the original local file in its original format. For demo
   specifications, remote URLs or anything not loaded from a local file, it
-  behaves like **Save as…**.
+  behaves like **Save as…**. With **Reopen last file at startup** enabled, the path of
+  the last loaded local file is stored in `localStorage`; loading a demo or a
+  remote URL clears it, and **Save as…** updates it to the new file.
 - **Save as…** (`Ctrl+Shift+S`, also in **File → Save as…**) opens the system
   save dialog with YAML (`.yaml`/`.yml`) and JSON (`.json`) filters only. The
   output format is inferred from the selected file extension; if the name has
@@ -203,7 +213,10 @@ sudo snap remove swagger-ui-desktop
   is appended. The text is validated; if the selected format matches the
   content it is saved unchanged, otherwise it is converted. The default name
   comes from the current specification. After a successful **Save as…**, the
-  new file becomes the target for subsequent **Save** commands.
+  new file becomes the target for subsequent **Save** commands. After either
+  save command, the editor content is reloaded from the saved file so it
+  matches the file format and content (for example after a YAML → JSON
+  conversion).
 - **Demo** opens a menu to load one of the bundled Petstore demos:
   **OpenAPI 3.0 Petstore** (`assets/sample/openapi-3.0.0.yaml`),
   **OpenAPI 3.1 Petstore** (`assets/sample/openapi-3.1.0.yaml`) or

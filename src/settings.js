@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   editorPosition: 'left',
   liveUpdateEnabled: true,
   liveUpdateDelayMs: 1000,
+  rememberLastFile: true,
 });
 
 function normalizeSettings(value) {
@@ -34,6 +35,11 @@ function normalizeSettings(value) {
       ? input.liveUpdateEnabled
       : DEFAULT_SETTINGS.liveUpdateEnabled;
 
+  const rememberLastFile =
+    typeof input.rememberLastFile === 'boolean'
+      ? input.rememberLastFile
+      : DEFAULT_SETTINGS.rememberLastFile;
+
   const parsedDelay = Number(input.liveUpdateDelayMs);
   const liveUpdateDelayMs = Number.isFinite(parsedDelay)
     ? Math.min(
@@ -46,6 +52,7 @@ function normalizeSettings(value) {
     editorPosition,
     liveUpdateEnabled,
     liveUpdateDelayMs,
+    rememberLastFile,
   };
 }
 

@@ -112,6 +112,10 @@ module.exports = {
     "Save as…",
     "Save",
     "Save as…",
+    "Reopen last file at startup",
+    "Unsaved changes",
+    "There are unsaved changes in the editor. If you exit now, they will be lost.",
+    "Exit without saving",
   ],
 
   it: [
@@ -225,6 +229,10 @@ module.exports = {
     "Salva come…",
     "Salva",
     "Salva come…",
+    "Riapri ultimo file all'avvio",
+    "Modifiche non salvate",
+    "Ci sono modifiche non salvate nell'editor. Se esci ora, andranno perse.",
+    "Esci senza salvare",
   ],
 
   es: [
@@ -338,6 +346,10 @@ module.exports = {
     "Guardar como…",
     "Guardar",
     "Guardar como…",
+    "Reabrir el último archivo al inicio",
+    "Cambios sin guardar",
+    "Hay cambios sin guardar en el editor. Si sales ahora, se perderán.",
+    "Salir sin guardar",
   ],
 
   fr: [
@@ -451,6 +463,10 @@ module.exports = {
     "Enregistrer sous…",
     "Enregistrer",
     "Enregistrer sous…",
+    "Rouvrir le dernier fichier au démarrage",
+    "Modifications non enregistrées",
+    "Il y a des modifications non enregistrées dans l'éditeur. Si vous quittez maintenant, elles seront perdues.",
+    "Quitter sans enregistrer",
   ],
 
   de: [
@@ -564,6 +580,10 @@ module.exports = {
     "Speichern unter…",
     "Speichern",
     "Speichern unter…",
+    "Letzte Datei beim Start erneut öffnen",
+    "Nicht gespeicherte Änderungen",
+    "Im Editor gibt es nicht gespeicherte Änderungen. Wenn Sie jetzt beenden, gehen sie verloren.",
+    "Ohne Speichern beenden",
   ],
 
   pt: [
@@ -677,6 +697,10 @@ module.exports = {
     "Guardar como…",
     "Guardar",
     "Guardar como…",
+    "Reabrir o último ficheiro ao iniciar",
+    "Alterações não guardadas",
+    "Existem alterações não guardadas no editor. Se sair agora, serão perdidas.",
+    "Sair sem guardar",
   ],
 
   'pt-BR': [
@@ -790,6 +814,10 @@ module.exports = {
     "Salvar como…",
     "Salvar",
     "Salvar como…",
+    "Reabrir o último arquivo ao iniciar",
+    "Alterações não salvas",
+    "Há alterações não salvas no editor. Se você sair agora, elas serão perdidas.",
+    "Sair sem salvar",
   ],
 
   nl: [
@@ -903,5 +931,9 @@ module.exports = {
     "Opslaan als…",
     "Opslaan",
     "Opslaan als…",
+    "Laatste bestand bij opstarten opnieuw openen",
+    "Niet-opgeslagen wijzigingen",
+    "Er zijn niet-opgeslagen wijzigingen in de editor. Als u nu afsluit, gaan ze verloren.",
+    "Afsluiten zonder opslaan",
   ],
 };

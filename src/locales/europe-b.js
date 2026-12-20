@@ -112,6 +112,10 @@ module.exports = {
     "Spara som…",
     "Spara",
     "Spara som…",
+    "Öppna senaste fil igen vid start",
+    "Osparade ändringar",
+    "Det finns osparade ändringar i redigeraren. Om du avslutar nu går de förlorade.",
+    "Avsluta utan att spara",
   ],
 
   da: [
@@ -225,6 +229,10 @@ module.exports = {
     "Gem som…",
     "Gem",
     "Gem som…",
+    "Genåbn seneste fil ved start",
+    "Ikke-gemte ændringer",
+    "Der er ikke-gemte ændringer i editoren. Hvis du afslutter nu, går de tabt.",
+    "Afslut uden at gemme",
   ],
 
   nb: [
@@ -338,6 +346,10 @@ module.exports = {
     "Lagre som…",
     "Lagre",
     "Lagre som…",
+    "Gjenåpne siste fil ved oppstart",
+    "Ulagrede endringer",
+    "Det er ulagrede endringer i editoren. Hvis du avslutter nå, går de tapt.",
+    "Avslutt uten å lagre",
   ],
 
   fi: [
@@ -451,6 +463,10 @@ module.exports = {
     "Tallenna nimellä…",
     "Tallenna",
     "Tallenna nimellä…",
+    "Avaa viimeisin tiedosto uudelleen käynnistyksessä",
+    "Tallentamattomat muutokset",
+    "Editorissa on tallentamattomia muutoksia. Jos lopetat nyt, ne menetetään.",
+    "Lopeta tallentamatta",
   ],
 
   pl: [
@@ -564,6 +580,10 @@ module.exports = {
     "Zapisz jako…",
     "Zapisz",
     "Zapisz jako…",
+    "Ponownie otwórz ostatni plik przy starcie",
+    "Niezapisane zmiany",
+    "W edytorze są niezapisane zmiany. Jeśli teraz zamkniesz aplikację, zostaną utracone.",
+    "Zakończ bez zapisywania",
   ],
 
   cs: [
@@ -677,6 +697,10 @@ module.exports = {
     "Uložit jako…",
     "Uložit",
     "Uložit jako…",
+    "Znovu otevřít poslední soubor při spuštění",
+    "Neuložené změny",
+    "V editoru jsou neuložené změny. Pokud nyní ukončíte aplikaci, budou ztraceny.",
+    "Ukončit bez uložení",
   ],
 
   ro: [
@@ -790,6 +814,10 @@ module.exports = {
     "Salvează ca…",
     "Salvează",
     "Salvează ca…",
+    "Redeschide ultimul fișier la pornire",
+    "Modificări nesalvate",
+    "Există modificări nesalvate în editor. Dacă ieșiți acum, acestea se vor pierde.",
+    "Ieși fără salvare",
   ],
 
   hu: [
@@ -903,6 +931,10 @@ module.exports = {
     "Mentés másként…",
     "Mentés",
     "Mentés másként…",
+    "Legutóbbi fájl újranyitása indításkor",
+    "Mentetlen módosítások",
+    "Nem mentett módosítások vannak a szerkesztőben. Ha most kilép, ezek elvesznek.",
+    "Kilépés mentés nélkül",
   ],
 
   bg: [
@@ -1016,6 +1048,10 @@ module.exports = {
     "Запази като…",
     "Запази",
     "Запази като…",
+    "Повторно отваряне на последния файл при стартиране",
+    "Незапазени промени",
+    "Има незапазени промени в редактора. Ако излезете сега, те ще бъдат загубени.",
+    "Изход без запазване",
   ],
 
   el: [
@@ -1129,5 +1165,9 @@ module.exports = {
     "Αποθήκευση ως…",
     "Αποθήκευση",
     "Αποθήκευση ως…",
+    "Επανάνοιγμα τελευταίου αρχείου κατά την εκκίνηση",
+    "Μη αποθηκευμένες αλλαγές",
+    "Υπάρχουν μη αποθηκευμένες αλλαγές στον επεξεργαστή. Αν κλείσετε τώρα, θα χαθούν.",
+    "Έξοδος χωρίς αποθήκευση",
   ],
 };

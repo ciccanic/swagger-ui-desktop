@@ -17,6 +17,7 @@ test('le impostazioni predefinite rispettano i requisiti', () => {
     editorPosition: 'left',
     liveUpdateEnabled: true,
     liveUpdateDelayMs: 1000,
+    rememberLastFile: true,
   });
   assert.deepEqual(EDITOR_POSITIONS, ['left', 'right', 'top', 'bottom']);
   assert.equal(LIVE_UPDATE_DELAY_OPTIONS[0], 500);
@@ -31,15 +32,19 @@ test('normalizeSettings accetta valori validi e applica i fallback', () => {
       editorPosition: 'top',
       liveUpdateEnabled: false,
       liveUpdateDelayMs: 2500,
+      rememberLastFile: false,
     }),
     {
       editorPosition: 'top',
       liveUpdateEnabled: false,
       liveUpdateDelayMs: 2500,
+      rememberLastFile: false,
     },
   );
   assert.equal(normalizeSettings({ editorPosition: 'diagonal' }).editorPosition, 'left');
   assert.equal(normalizeSettings({ liveUpdateEnabled: 'no' }).liveUpdateEnabled, true);
+  assert.equal(normalizeSettings({ rememberLastFile: 'no' }).rememberLastFile, true);
+  assert.equal(normalizeSettings({ rememberLastFile: false }).rememberLastFile, false);
 });
 
 test('il ritardo di aggiornamento viene limitato tra 0,5 e 5 secondi', () => {

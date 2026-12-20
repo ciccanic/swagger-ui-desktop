@@ -112,6 +112,10 @@ module.exports = {
     "另存为…",
     "保存",
     "另存为…",
+    "启动时重新打开上次的文件",
+    "未保存的更改",
+    "编辑器中存在未保存的更改。如果现在退出，这些更改将会丢失。",
+    "不保存并退出",
   ],
 
   'zh-TW': [
@@ -225,6 +229,10 @@ module.exports = {
     "另存為…",
     "儲存",
     "另存為…",
+    "啟動時重新開啟上次的檔案",
+    "未儲存的變更",
+    "編輯器中有未儲存的變更。如果現在離開，這些變更將會遺失。",
+    "不儲存並結束",
   ],
 
   ja: [
@@ -338,6 +346,10 @@ module.exports = {
     "名前を付けて保存…",
     "保存",
     "名前を付けて保存…",
+    "起動時に最後のファイルを再度開く",
+    "保存されていない変更",
+    "エディターに保存されていない変更があります。今終了すると、変更は失われます。",
+    "保存せずに終了",
   ],
 
   ko: [
@@ -451,6 +463,10 @@ module.exports = {
     "다른 이름으로 저장…",
     "저장",
     "다른 이름으로 저장…",
+    "시작 시 마지막 파일 다시 열기",
+    "저장되지 않은 변경 사항",
+    "편집기에 저장되지 않은 변경 사항이 있습니다. 지금 종료하면 변경 사항이 손실됩니다.",
+    "저장하지 않고 종료",
   ],
 
   vi: [
@@ -564,6 +580,10 @@ module.exports = {
     "Lưu thành…",
     "Lưu",
     "Lưu thành…",
+    "Mở lại tệp cuối cùng khi khởi động",
+    "Thay đổi chưa được lưu",
+    "Có thay đổi chưa được lưu trong trình soạn thảo. Nếu bạn thoát ngay bây giờ, chúng sẽ bị mất.",
+    "Thoát mà không lưu",
   ],
 
   th: [
@@ -677,6 +697,10 @@ module.exports = {
     "บันทึกเป็น…",
     "บันทึก",
     "บันทึกเป็น…",
+    "เปิดไฟล์ล่าสุดอีกครั้งเมื่อเริ่มต้น",
+    "การเปลี่ยนแปลงที่ยังไม่ได้บันทึก",
+    "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึกในตัวแก้ไข หากออกตอนนี้ การเปลี่ยนแปลงจะสูญหาย",
+    "ออกโดยไม่บันทึก",
   ],
 
   id: [
@@ -790,5 +814,9 @@ module.exports = {
     "Simpan sebagai…",
     "Simpan",
     "Simpan sebagai…",
+    "Buka kembali file terakhir saat mulai",
+    "Perubahan belum disimpan",
+    "Ada perubahan yang belum disimpan di editor. Jika Anda keluar sekarang, perubahan tersebut akan hilang.",
+    "Keluar tanpa menyimpan",
   ],
 };

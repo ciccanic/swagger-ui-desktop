@@ -52,10 +52,13 @@
     suppressEditorChange: false,
     currentFormat: 'yaml',
     lastAppliedContent: '',
+    baselineContent: '',
+    unsavedChanges: false,
     settings: {
       editorPosition: 'left',
       liveUpdateEnabled: true,
       liveUpdateDelayMs: 1000,
+      rememberLastFile: true,
     },
     applyEditorLayout: null,
   };
@@ -65,7 +68,7 @@
   const EDITOR_MAX_FRACTION = 0.7;
   const LIVE_UPDATE_DELAY_MIN_MS = 500;
   const LIVE_UPDATE_DELAY_MAX_MS = 5000;
-  const EDITOR_CONTENT_KEY = 'swaggerDesktop.editorContent';
+  const LAST_FILE_PATH_KEY = 'swaggerDesktop.lastFilePath';
   const EDITOR_WIDTH_KEY = 'swaggerDesktop.editorWidth';
   const EDITOR_HEIGHT_KEY = 'swaggerDesktop.editorHeight';
 
@@ -181,7 +184,9 @@
           Math.max(LIVE_UPDATE_DELAY_MIN_MS, Math.round(parsedDelay)),
         )
       : 1000;
-    return { editorPosition, liveUpdateEnabled, liveUpdateDelayMs };
+    const rememberLastFile =
+      typeof input.rememberLastFile === 'boolean' ? input.rememberLastFile : true;
+    return { editorPosition, liveUpdateEnabled, liveUpdateDelayMs, rememberLastFile };
   }
 
   function cancelLiveUpdate() {
@@ -234,6 +239,27 @@
       setEditorStatus('modified', t('editor.status.modified'));
       scheduleLiveUpdate();
     }
+
+    if (!state.settings.rememberLastFile) {
+      clearRememberedFilePath();
+    } else if (state.currentSpec) {
+      syncRememberedFilePath(state.currentSpec);
+    }
+  }
+
+  function reportUnsavedChanges() {
+    const dirty = Boolean(
+      state.editor &&
+        state.currentSpec &&
+        state.editor.getValue() !== state.baselineContent,
+    );
+    if (dirty === state.unsavedChanges) {
+      return;
+    }
+    state.unsavedChanges = dirty;
+    if (api && typeof api.setUnsavedChanges === 'function') {
+      api.setUnsavedChanges(dirty);
+    }
   }
 
   function setEditorMode(format) {
@@ -253,46 +279,42 @@
     state.currentFormat = normalized;
   }
 
-  function persistEditorContent(content, format) {
+  function readRememberedFilePath() {
     try {
-      const spec = state.currentSpec;
-      const payload = {
-        content: typeof content === 'string' ? content : '',
-        format: format === 'json' ? 'json' : 'yaml',
-        source: spec
-          ? {
-              id: spec.id || '',
-              kind: spec.kind || 'demo',
-              name: spec.name || '',
-              tooltip: spec.tooltip || '',
-              url: spec.kind === 'url' ? spec.url : '',
-            }
-          : null,
-      };
-      window.localStorage.setItem(EDITOR_CONTENT_KEY, JSON.stringify(payload));
+      const value = window.localStorage.getItem(LAST_FILE_PATH_KEY);
+      return typeof value === 'string' ? value : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function persistRememberedFilePath(filePath) {
+    try {
+      if (typeof filePath === 'string' && filePath.length > 0) {
+        window.localStorage.setItem(LAST_FILE_PATH_KEY, filePath);
+      } else {
+        window.localStorage.removeItem(LAST_FILE_PATH_KEY);
+      }
     } catch {
       // Storage may be unavailable or full.
     }
   }
 
-  function readSavedEditorContent() {
-    try {
-      const raw = window.localStorage.getItem(EDITOR_CONTENT_KEY);
-      if (!raw) {
-        return null;
-      }
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed.content !== 'string' || parsed.content.trim().length === 0) {
-        return null;
-      }
-      return {
-        content: parsed.content,
-        format: parsed.format === 'json' ? 'json' : 'yaml',
-        source:
-          parsed.source && typeof parsed.source === 'object' ? parsed.source : null,
-      };
-    } catch {
-      return null;
+  function clearRememberedFilePath() {
+    persistRememberedFilePath('');
+  }
+
+  function syncRememberedFilePath(spec) {
+    if (
+      state.settings.rememberLastFile &&
+      spec &&
+      spec.kind === 'file' &&
+      typeof spec.filePath === 'string' &&
+      spec.filePath.length > 0
+    ) {
+      persistRememberedFilePath(spec.filePath);
+    } else {
+      clearRememberedFilePath();
     }
   }
 
@@ -311,7 +333,8 @@
     state.editor.clearHistory();
     state.editor.scrollTo(0, 0);
     state.editor.refresh();
-    persistEditorContent(content, normalizedFormat);
+    state.baselineContent = content;
+    reportUnsavedChanges();
     setEditorStatus('ready', t('editor.status.ready'));
   }
 
@@ -334,6 +357,8 @@
     state.editor.setValue('');
     state.suppressEditorChange = false;
     state.lastAppliedContent = '';
+    state.baselineContent = '';
+    reportUnsavedChanges();
     setEditorStatus('loading', t('editor.status.loading'));
 
     if (!api) {
@@ -370,73 +395,6 @@
         t('editor.status.invalid'),
         t('editor.loadFailed', { error: errorMessage(error) }),
       );
-    }
-  }
-
-  async function restoreSavedEditorContent(fallbackSpec) {
-    if (!state.editor || !api || !fallbackSpec) {
-      return false;
-    }
-    const saved = readSavedEditorContent();
-    if (!saved) {
-      return false;
-    }
-
-    const source = saved.source || {};
-    let restoreSpec;
-    let baseUrl = fallbackSpec.url;
-
-    if (
-      source.kind === 'url' &&
-      typeof source.url === 'string' &&
-      /^https?:\/\//i.test(source.url)
-    ) {
-      baseUrl = source.url;
-      let fallbackName = source.url;
-      try {
-        fallbackName = displayNameForUrl(new URL(source.url));
-      } catch {
-        // Keep the raw URL as a fallback name.
-      }
-      restoreSpec = {
-        kind: 'url',
-        name: source.name || fallbackName,
-        tooltip: source.tooltip || source.url,
-        url: source.url,
-      };
-    } else if (source.kind === 'demo') {
-      const demo =
-        state.demoSpecs.find((item) => source.id && item.id === source.id) ||
-        state.demoSpecs.find((item) => item.name === source.name) ||
-        fallbackSpec;
-      restoreSpec = {
-        ...demo,
-        kind: 'demo',
-        name: source.name || demo.name,
-        tooltip: source.tooltip || demo.tooltip || demo.url,
-        url: demo.url,
-      };
-      baseUrl = demo.url;
-    } else {
-      restoreSpec = {
-        kind: ['demo', 'file', 'url'].includes(source.kind) ? source.kind : fallbackSpec.kind,
-        name: source.name || fallbackSpec.name,
-        tooltip: source.tooltip || fallbackSpec.tooltip || fallbackSpec.url,
-        url: fallbackSpec.url,
-      };
-    }
-
-    try {
-      const result = await api.prepareLiveSpec({ url: baseUrl, content: saved.content });
-      if (!result || !result.ok) {
-        return false;
-      }
-      state.currentSpec = restoreSpec;
-      setEditorContent(saved.content, saved.format);
-      renderSpec(restoreSpec, { preserveEditor: true, inlineSpec: result.spec });
-      return true;
-    } catch {
-      return false;
     }
   }
 
@@ -497,9 +455,9 @@
     if (state.suppressEditorChange) {
       return;
     }
+    reportUnsavedChanges();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
-    persistEditorContent(state.editor.getValue(), state.currentFormat);
     setEditorStatus('modified', t('editor.status.modified'));
     if (!state.settings.liveUpdateEnabled) {
       return;
@@ -718,6 +676,7 @@
     const renderToken = state.renderToken + 1;
     state.renderToken = renderToken;
     state.currentSpec = spec;
+    syncRememberedFilePath(spec);
     updateSpecIndicator(spec);
     if (!options.preserveEditor) {
       void loadEditorContent(spec);
@@ -1030,7 +989,13 @@
             saveToken: result.saveToken,
           };
           updateSpecIndicator(state.currentSpec);
-          persistEditorContent(content, state.currentFormat);
+        }
+        syncRememberedFilePath(state.currentSpec);
+        if (typeof result.content === 'string') {
+          setEditorContent(
+            result.content,
+            result.format === 'json' ? 'json' : state.currentFormat,
+          );
         }
         showToast(t('toast.saveSuccess', { path: result.filePath }), 2000, 'success');
       }
@@ -1316,8 +1281,24 @@
         return;
       }
 
-      if (await restoreSavedEditorContent(bootstrap.sampleSpec)) {
-        return;
+      const rememberedPath = state.settings.rememberLastFile
+        ? readRememberedFilePath()
+        : '';
+      if (rememberedPath) {
+        let rememberedSpec = null;
+        try {
+          const result = await api.openSpecPath(rememberedPath);
+          if (result && result.ok && result.spec) {
+            rememberedSpec = result.spec;
+          }
+        } catch {
+          rememberedSpec = null;
+        }
+        if (rememberedSpec) {
+          renderSpec(rememberedSpec);
+          return;
+        }
+        clearRememberedFilePath();
       }
 
       const initialSpec = bootstrap.sampleSpec;

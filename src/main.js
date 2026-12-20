@@ -60,6 +60,9 @@ let startupNotice = null;
 let appLocale = DEFAULT_LOCALE;
 let tr = createTranslator(DEFAULT_LOCALE);
 let appSettings = { ...DEFAULT_SETTINGS };
+let hasUnsavedChanges = false;
+let allowClose = false;
+let promptingClose = false;
 
 const localRoots = new Map();
 const saveTargets = new Map();
@@ -195,6 +198,15 @@ function buildSettingsMenu() {
           checked: appSettings.liveUpdateDelayMs === milliseconds,
           click: () => updateApplicationSettings({ liveUpdateDelayMs: milliseconds }),
         })),
+      },
+      { type: 'separator' },
+      {
+        id: 'settings-remember-last-file',
+        label: tr('settings.rememberLastFile'),
+        type: 'checkbox',
+        checked: appSettings.rememberLastFile,
+        click: (menuItem) =>
+          updateApplicationSettings({ rememberLastFile: Boolean(menuItem.checked) }),
       },
     ],
   };
@@ -428,6 +440,43 @@ function showAboutDialog() {
   }
 }
 
+function showUnsavedChangesDialog() {
+  const options = {
+    type: 'warning',
+    title: tr('dialog.unsaved.title'),
+    message: tr('dialog.unsaved.message'),
+    buttons: [tr('dialog.unsaved.discard'), tr('dialog.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  };
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    return dialog.showMessageBox(mainWindow, options);
+  }
+  return dialog.showMessageBox(options);
+}
+
+function promptUnsavedChanges(onDiscard) {
+  if (promptingClose) {
+    return;
+  }
+  promptingClose = true;
+  void showUnsavedChangesDialog()
+    .then((result) => {
+      promptingClose = false;
+      if (!result || result.response !== 0) {
+        return;
+      }
+      allowClose = true;
+      hasUnsavedChanges = false;
+      onDiscard();
+    })
+    .catch(() => {
+      promptingClose = false;
+    });
+}
+
 function buildApplicationMenu() {
   const isMac = process.platform === 'darwin';
 
@@ -613,6 +662,13 @@ function registerIpcHandlers() {
     }
   });
 
+  ipcMain.on('editor:unsaved-changes', (event, value) => {
+    if (!isTrustedSender(event)) {
+      return;
+    }
+    hasUnsavedChanges = Boolean(value);
+  });
+
   ipcMain.handle('spec:save', async (event, payload) => {
     if (!isTrustedSender(event)) {
       return { ok: false, error: tr('error.unauthorized') };
@@ -722,11 +778,15 @@ async function saveSpecification(payload) {
     fileName: path.basename(finalPath),
     format: targetFormat,
     saveToken: resultToken,
+    content: output,
   };
 }
 
 function createMainWindow() {
   const iconPath = path.join(app.getAppPath(), 'build', 'icon.png');
+  hasUnsavedChanges = false;
+  allowClose = false;
+  promptingClose = false;
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -750,6 +810,18 @@ function createMainWindow() {
 
   mainWindow.once('ready-to-show', () => {
     showMainWindow();
+  });
+
+  mainWindow.on('close', (event) => {
+    if (allowClose || !hasUnsavedChanges) {
+      return;
+    }
+    event.preventDefault();
+    promptUnsavedChanges(() => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.close();
+      }
+    });
   });
 
   mainWindow.on('closed', () => {
@@ -911,7 +983,14 @@ if (!hasSingleInstanceLock) {
     }
   });
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (event) => {
+    if (!allowClose && hasUnsavedChanges && mainWindow && !mainWindow.isDestroyed()) {
+      event.preventDefault();
+      promptUnsavedChanges(() => {
+        app.quit();
+      });
+      return;
+    }
     void shutdownServer();
   });
 }

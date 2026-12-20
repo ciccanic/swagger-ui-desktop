@@ -104,6 +104,10 @@ const KEYS = Object.freeze([
   'toolbar.saveAs',
   'menu.save',
   'menu.saveAs',
+  'settings.rememberLastFile',
+  'dialog.unsaved.title',
+  'dialog.unsaved.message',
+  'dialog.unsaved.discard',
 ]);
 
 const LOCALES = Object.assign(
