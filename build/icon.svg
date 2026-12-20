@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#20313d"/>
+      <stop offset="1" stop-color="#0b1217"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#a8f76f"/>
+      <stop offset="0.5" stop-color="#76e35a"/>
+      <stop offset="1" stop-color="#3fc58c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#49cc90" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#49cc90" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)"/>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#glow)"/>
+  <rect x="42" y="42" width="940" height="940" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="8"/>
+
+  <g opacity="0.28" transform="translate(0 20)">
+    <path
+      d="M392 268 C316 268 292 314 292 382 L292 446 C292 482 266 504 224 512 C266 520 292 542 292 578 L292 642 C292 710 316 756 392 756"
+      fill="none"
+      stroke="#000000"
+      stroke-width="56"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M632 268 C708 268 732 314 732 382 L732 446 C732 482 758 504 800 512 C758 520 732 542 732 578 L732 642 C732 710 708 756 632 756"
+      fill="none"
+      stroke="#000000"
+      stroke-width="56"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="512" cy="384" r="42" fill="#000000"/>
+    <circle cx="512" cy="512" r="42" fill="#000000"/>
+    <circle cx="512" cy="640" r="42" fill="#000000"/>
+  </g>
+
+  <g>
+    <path
+      d="M392 268 C316 268 292 314 292 382 L292 446 C292 482 266 504 224 512 C266 520 292 542 292 578 L292 642 C292 710 316 756 392 756"
+      fill="none"
+      stroke="url(#accent)"
+      stroke-width="56"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M632 268 C708 268 732 314 732 382 L732 446 C732 482 758 504 800 512 C758 520 732 542 732 578 L732 642 C732 710 708 756 632 756"
+      fill="none"
+      stroke="url(#accent)"
+      stroke-width="56"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="512" cy="384" r="42" fill="url(#accent)"/>
+    <circle cx="512" cy="512" r="42" fill="url(#accent)"/>
+    <circle cx="512" cy="640" r="42" fill="url(#accent)"/>
+  </g>
+</svg>

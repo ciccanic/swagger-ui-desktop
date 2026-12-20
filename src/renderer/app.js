@@ -1,0 +1,1342 @@
+'use strict';
+
+(function () {
+  const api = window.swaggerDesktop;
+
+  const elements = {
+    swaggerRoot: document.getElementById('swagger-ui'),
+    loadingOverlay: document.getElementById('loading-overlay'),
+    specPill: document.getElementById('spec-pill'),
+    specKind: document.getElementById('spec-kind'),
+    specName: document.getElementById('spec-name'),
+    btnOpenFile: document.getElementById('btn-open-file'),
+    btnOpenUrl: document.getElementById('btn-open-url'),
+    btnSave: document.getElementById('btn-save'),
+    btnDemo: document.getElementById('btn-demo'),
+    demoDropdown: document.getElementById('demo-dropdown'),
+    btnReload: document.getElementById('btn-reload'),
+    mainContent: document.getElementById('main-content'),
+    editorPanel: document.getElementById('editor-panel'),
+    editorResizer: document.getElementById('editor-resizer'),
+    editorHost: document.getElementById('editor-host'),
+    editorFormat: document.getElementById('editor-format'),
+    editorStatus: document.getElementById('editor-status'),
+    editorStatusText: document.getElementById('editor-status-text'),
+    urlDialog: document.getElementById('url-dialog'),
+    urlForm: document.getElementById('url-form'),
+    urlInput: document.getElementById('url-input'),
+    urlError: document.getElementById('url-error'),
+    urlCancel: document.getElementById('url-cancel'),
+    saveDialog: document.getElementById('save-dialog'),
+    saveForm: document.getElementById('save-form'),
+    saveFormat: document.getElementById('save-format'),
+    saveCancel: document.getElementById('save-cancel'),
+    dropOverlay: document.getElementById('drop-overlay'),
+    toast: document.getElementById('toast'),
+    toastMessage: document.getElementById('toast-message'),
+    toastClose: document.getElementById('toast-close'),
+  };
+
+  const state = {
+    sampleSpec: null,
+    demoSpecs: [],
+    currentSpec: null,
+    ui: null,
+    renderToken: 0,
+    currentCleanup: null,
+    toastTimer: null,
+    dragDepth: 0,
+    initialized: false,
+    messages: Object.create(null),
+    editor: null,
+    editorLoadToken: 0,
+    liveApplyToken: 0,
+    liveTimer: null,
+    suppressEditorChange: false,
+    currentFormat: 'yaml',
+    lastAppliedContent: '',
+    settings: {
+      editorPosition: 'left',
+      liveUpdateEnabled: true,
+      liveUpdateDelayMs: 1000,
+    },
+    applyEditorLayout: null,
+  };
+
+  const EDITOR_MIN_WIDTH = 260;
+  const EDITOR_MIN_HEIGHT = 180;
+  const EDITOR_MAX_FRACTION = 0.7;
+  const LIVE_UPDATE_DELAY_MIN_MS = 500;
+  const LIVE_UPDATE_DELAY_MAX_MS = 5000;
+  const EDITOR_CONTENT_KEY = 'swaggerDesktop.editorContent';
+  const EDITOR_WIDTH_KEY = 'swaggerDesktop.editorWidth';
+  const EDITOR_HEIGHT_KEY = 'swaggerDesktop.editorHeight';
+
+  const KIND_LABELS = {
+    demo: 'DEMO',
+    file: 'FILE',
+    url: 'URL',
+  };
+
+  function t(key, params = {}) {
+    let text = state.messages[key];
+    if (typeof text !== 'string') {
+      text = key;
+    }
+    if (params && typeof params === 'object') {
+      text = text.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match,
+      );
+    }
+    return text;
+  }
+
+  function applyTranslations(locale, direction, messages) {
+    if (!messages || typeof messages !== 'object') {
+      return;
+    }
+    state.messages = messages;
+    document.documentElement.lang = locale || 'en';
+    document.documentElement.dir = direction === 'rtl' ? 'rtl' : 'ltr';
+
+    document.querySelectorAll('[data-i18n]').forEach((element) => {
+      element.textContent = t(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+      element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((element) => {
+      const label = t(element.dataset.i18nTitle);
+      element.title = element.dataset.shortcut ? `${label} (${element.dataset.shortcut})` : label;
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
+      element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
+    });
+  }
+
+  function errorMessage(error) {
+    if (error && typeof error.message === 'string' && error.message.length > 0) {
+      return error.message;
+    }
+    return t('toast.unknownError');
+  }
+
+  function hideToast() {
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+    elements.toast.hidden = true;
+  }
+
+  function showToast(message, duration = 7000) {
+    hideToast();
+    elements.toastMessage.textContent = message;
+    elements.toast.hidden = false;
+    if (duration > 0) {
+      state.toastTimer = setTimeout(hideToast, duration);
+    }
+  }
+
+  function setLoading(isLoading) {
+    elements.loadingOverlay.hidden = !isLoading;
+    elements.specPill.classList.toggle('is-loading', isLoading);
+  }
+
+  function updateSpecIndicator(spec) {
+    elements.specKind.textContent = KIND_LABELS[spec.kind] || 'SPEC';
+    elements.specName.textContent = spec.name || t('spec.default');
+    elements.specPill.title = spec.tooltip || spec.url || t('spec.default');
+  }
+
+  function setEditorStatus(status, message, detail = '') {
+    if (!elements.editorStatus || !elements.editorStatusText) {
+      return;
+    }
+    const canApplyChanges = status === 'modified';
+    elements.editorStatus.dataset.state = status;
+    elements.editorStatus.disabled = !canApplyChanges;
+    elements.editorStatusText.removeAttribute('data-i18n');
+    elements.editorStatusText.textContent = message;
+    if (canApplyChanges) {
+      const label = t('editor.applyChanges');
+      elements.editorStatus.title = label;
+      elements.editorStatus.setAttribute('aria-label', `${message}: ${label}`);
+    } else {
+      elements.editorStatus.title = detail || '';
+      elements.editorStatus.removeAttribute('aria-label');
+    }
+  }
+
+  function normalizeSettings(settings) {
+    const input = settings && typeof settings === 'object' ? settings : {};
+    const positions = ['left', 'right', 'top', 'bottom'];
+    const editorPosition = positions.includes(input.editorPosition)
+      ? input.editorPosition
+      : 'left';
+    const liveUpdateEnabled =
+      typeof input.liveUpdateEnabled === 'boolean' ? input.liveUpdateEnabled : true;
+    const parsedDelay = Number(input.liveUpdateDelayMs);
+    const liveUpdateDelayMs = Number.isFinite(parsedDelay)
+      ? Math.min(
+          LIVE_UPDATE_DELAY_MAX_MS,
+          Math.max(LIVE_UPDATE_DELAY_MIN_MS, Math.round(parsedDelay)),
+        )
+      : 1000;
+    return { editorPosition, liveUpdateEnabled, liveUpdateDelayMs };
+  }
+
+  function cancelLiveUpdate() {
+    if (state.liveTimer) {
+      clearTimeout(state.liveTimer);
+      state.liveTimer = null;
+    }
+  }
+
+  function scheduleLiveUpdate() {
+    cancelLiveUpdate();
+    if (!state.settings.liveUpdateEnabled || !state.editor || !state.currentSpec) {
+      return;
+    }
+    state.liveTimer = setTimeout(() => {
+      state.liveTimer = null;
+      void applyLiveContent();
+    }, state.settings.liveUpdateDelayMs);
+  }
+
+  function applySettings(settings) {
+    const previous = state.settings;
+    state.settings = normalizeSettings(settings);
+
+    if (elements.mainContent) {
+      elements.mainContent.dataset.editorPosition = state.settings.editorPosition;
+    }
+    if (typeof state.applyEditorLayout === 'function') {
+      state.applyEditorLayout();
+    }
+
+    const content = state.editor ? state.editor.getValue() : '';
+    const hasPending =
+      Boolean(state.editor && state.currentSpec) && content !== state.lastAppliedContent;
+
+    if (!state.settings.liveUpdateEnabled) {
+      cancelLiveUpdate();
+      if (previous.liveUpdateEnabled) {
+        state.liveApplyToken += 1;
+      }
+      if (hasPending) {
+        setEditorStatus('modified', t('editor.status.modified'));
+      }
+    } else if (
+      hasPending &&
+      (!state.liveTimer ||
+        previous.liveUpdateEnabled !== state.settings.liveUpdateEnabled ||
+        previous.liveUpdateDelayMs !== state.settings.liveUpdateDelayMs)
+    ) {
+      setEditorStatus('modified', t('editor.status.modified'));
+      scheduleLiveUpdate();
+    }
+  }
+
+  function setEditorMode(format) {
+    if (!state.editor) {
+      return;
+    }
+    const normalized = format === 'json' ? 'json' : 'yaml';
+    state.editor.setOption(
+      'mode',
+      normalized === 'json'
+        ? { name: 'javascript', json: true }
+        : { name: 'yaml' },
+    );
+    if (elements.editorFormat) {
+      elements.editorFormat.textContent = normalized.toUpperCase();
+    }
+    state.currentFormat = normalized;
+  }
+
+  function persistEditorContent(content, format) {
+    try {
+      const spec = state.currentSpec;
+      const payload = {
+        content: typeof content === 'string' ? content : '',
+        format: format === 'json' ? 'json' : 'yaml',
+        source: spec
+          ? {
+              id: spec.id || '',
+              kind: spec.kind || 'demo',
+              name: spec.name || '',
+              tooltip: spec.tooltip || '',
+              url: spec.kind === 'url' ? spec.url : '',
+            }
+          : null,
+      };
+      window.localStorage.setItem(EDITOR_CONTENT_KEY, JSON.stringify(payload));
+    } catch {
+      // Storage may be unavailable or full.
+    }
+  }
+
+  function readSavedEditorContent() {
+    try {
+      const raw = window.localStorage.getItem(EDITOR_CONTENT_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed.content !== 'string' || parsed.content.trim().length === 0) {
+        return null;
+      }
+      return {
+        content: parsed.content,
+        format: parsed.format === 'json' ? 'json' : 'yaml',
+        source:
+          parsed.source && typeof parsed.source === 'object' ? parsed.source : null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function setEditorContent(content, format) {
+    if (!state.editor) {
+      return;
+    }
+    const normalizedFormat = format === 'json' ? 'json' : 'yaml';
+    cancelLiveUpdate();
+    state.liveApplyToken += 1;
+    state.lastAppliedContent = content;
+    setEditorMode(normalizedFormat);
+    state.suppressEditorChange = true;
+    state.editor.setValue(content);
+    state.suppressEditorChange = false;
+    state.editor.clearHistory();
+    state.editor.scrollTo(0, 0);
+    state.editor.refresh();
+    persistEditorContent(content, normalizedFormat);
+    setEditorStatus('ready', t('editor.status.ready'));
+  }
+
+  async function loadEditorContent(spec) {
+    cancelLiveUpdate();
+    const loadToken = state.editorLoadToken + 1;
+    state.editorLoadToken = loadToken;
+    state.liveApplyToken += 1;
+
+    if (!state.editor) {
+      setEditorStatus(
+        'invalid',
+        t('editor.status.invalid'),
+        t('editor.loadFailed', { error: t('toast.unknownError') }),
+      );
+      return;
+    }
+
+    state.suppressEditorChange = true;
+    state.editor.setValue('');
+    state.suppressEditorChange = false;
+    state.lastAppliedContent = '';
+    setEditorStatus('loading', t('editor.status.loading'));
+
+    if (!api) {
+      setEditorStatus(
+        'invalid',
+        t('editor.status.invalid'),
+        t('editor.loadFailed', { error: t('toast.bootstrapUnavailable') }),
+      );
+      return;
+    }
+
+    try {
+      const result = await api.readSpec(spec.url);
+      if (loadToken !== state.editorLoadToken || state.currentSpec !== spec) {
+        return;
+      }
+      if (!result || !result.ok) {
+        setEditorStatus(
+          'invalid',
+          t('editor.status.invalid'),
+          t('editor.loadFailed', {
+            error: (result && result.error) || t('toast.unknownError'),
+          }),
+        );
+        return;
+      }
+      setEditorContent(result.content, result.format === 'json' ? 'json' : 'yaml');
+    } catch (error) {
+      if (loadToken !== state.editorLoadToken || state.currentSpec !== spec) {
+        return;
+      }
+      setEditorStatus(
+        'invalid',
+        t('editor.status.invalid'),
+        t('editor.loadFailed', { error: errorMessage(error) }),
+      );
+    }
+  }
+
+  async function restoreSavedEditorContent(fallbackSpec) {
+    if (!state.editor || !api || !fallbackSpec) {
+      return false;
+    }
+    const saved = readSavedEditorContent();
+    if (!saved) {
+      return false;
+    }
+
+    const source = saved.source || {};
+    let restoreSpec;
+    let baseUrl = fallbackSpec.url;
+
+    if (
+      source.kind === 'url' &&
+      typeof source.url === 'string' &&
+      /^https?:\/\//i.test(source.url)
+    ) {
+      baseUrl = source.url;
+      let fallbackName = source.url;
+      try {
+        fallbackName = displayNameForUrl(new URL(source.url));
+      } catch {
+        // Keep the raw URL as a fallback name.
+      }
+      restoreSpec = {
+        kind: 'url',
+        name: source.name || fallbackName,
+        tooltip: source.tooltip || source.url,
+        url: source.url,
+      };
+    } else if (source.kind === 'demo') {
+      const demo =
+        state.demoSpecs.find((item) => source.id && item.id === source.id) ||
+        state.demoSpecs.find((item) => item.name === source.name) ||
+        fallbackSpec;
+      restoreSpec = {
+        ...demo,
+        kind: 'demo',
+        name: source.name || demo.name,
+        tooltip: source.tooltip || demo.tooltip || demo.url,
+        url: demo.url,
+      };
+      baseUrl = demo.url;
+    } else {
+      restoreSpec = {
+        kind: ['demo', 'file', 'url'].includes(source.kind) ? source.kind : fallbackSpec.kind,
+        name: source.name || fallbackSpec.name,
+        tooltip: source.tooltip || fallbackSpec.tooltip || fallbackSpec.url,
+        url: fallbackSpec.url,
+      };
+    }
+
+    try {
+      const result = await api.prepareLiveSpec({ url: baseUrl, content: saved.content });
+      if (!result || !result.ok) {
+        return false;
+      }
+      state.currentSpec = restoreSpec;
+      setEditorContent(saved.content, saved.format);
+      renderSpec(restoreSpec, { preserveEditor: true, inlineSpec: result.spec });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function applyLiveContent(options = {}) {
+    if (!state.editor || !state.currentSpec || !api) {
+      return;
+    }
+
+    cancelLiveUpdate();
+    const content = state.editor.getValue();
+    if (!options.force && content === state.lastAppliedContent) {
+      setEditorStatus('ready', t('editor.status.ready'));
+      return;
+    }
+
+    const spec = state.currentSpec;
+    const token = state.liveApplyToken + 1;
+    state.liveApplyToken = token;
+
+    try {
+      const result = await api.prepareLiveSpec({ url: spec.url, content });
+      if (token !== state.liveApplyToken || state.currentSpec !== spec) {
+        return;
+      }
+      if (!result || !result.ok) {
+        setEditorStatus(
+          'invalid',
+          t('editor.status.invalid'),
+          (result && result.error) || t('editor.status.invalid'),
+        );
+        return;
+      }
+
+      state.lastAppliedContent = content;
+      renderSpec(spec, {
+        reload: true,
+        preserveEditor: true,
+        inlineSpec: result.spec,
+      });
+      setEditorStatus('ready', t('editor.status.ready'));
+    } catch (error) {
+      if (token !== state.liveApplyToken) {
+        return;
+      }
+      setEditorStatus('invalid', t('editor.status.invalid'), errorMessage(error));
+    }
+  }
+
+  function applyEditorChangesManually() {
+    if (!state.editor || !state.currentSpec) {
+      return;
+    }
+    cancelLiveUpdate();
+    void applyLiveContent({ force: true });
+  }
+
+  function handleEditorChange() {
+    if (state.suppressEditorChange) {
+      return;
+    }
+    cancelLiveUpdate();
+    state.liveApplyToken += 1;
+    persistEditorContent(state.editor.getValue(), state.currentFormat);
+    setEditorStatus('modified', t('editor.status.modified'));
+    if (!state.settings.liveUpdateEnabled) {
+      return;
+    }
+    scheduleLiveUpdate();
+  }
+
+  function initEditor() {
+    if (typeof window.CodeMirror !== 'function' || !elements.editorHost) {
+      return;
+    }
+    const editor = window.CodeMirror(elements.editorHost, {
+      value: '',
+      mode: 'yaml',
+      lineNumbers: true,
+      lineWrapping: false,
+      tabSize: 2,
+      indentUnit: 2,
+      indentWithTabs: false,
+      viewportMargin: 40,
+    });
+    editor.on('change', handleEditorChange);
+    state.editor = editor;
+  }
+
+  function initEditorResizer() {
+    if (!elements.editorResizer || !elements.editorPanel || !elements.mainContent) {
+      return;
+    }
+
+    const isVerticalPanel = () =>
+      state.settings.editorPosition === 'top' ||
+      state.settings.editorPosition === 'bottom';
+
+    const saveSize = (key, value) => {
+      try {
+        window.localStorage.setItem(key, String(Math.round(value)));
+      } catch {
+        // Persistence is optional.
+      }
+    };
+
+    const applySize = (size) => {
+      const mainRect = elements.mainContent.getBoundingClientRect();
+      if (isVerticalPanel()) {
+        const mainHeight = mainRect.height || window.innerHeight;
+        const maxHeight = Math.max(EDITOR_MIN_HEIGHT, mainHeight * EDITOR_MAX_FRACTION);
+        const clamped = Math.min(maxHeight, Math.max(EDITOR_MIN_HEIGHT, size));
+        elements.mainContent.style.setProperty('--editor-height', `${Math.round(clamped)}px`);
+        return clamped;
+      }
+      const mainWidth = mainRect.width || window.innerWidth;
+      const maxWidth = Math.max(EDITOR_MIN_WIDTH, mainWidth * EDITOR_MAX_FRACTION);
+      const clamped = Math.min(maxWidth, Math.max(EDITOR_MIN_WIDTH, size));
+      elements.mainContent.style.setProperty('--editor-width', `${Math.round(clamped)}px`);
+      return clamped;
+    };
+
+    const currentSize = () => {
+      const rect = elements.editorPanel.getBoundingClientRect();
+      return isVerticalPanel() ? rect.height : rect.width;
+    };
+
+    const restoreSize = () => {
+      const key = isVerticalPanel() ? EDITOR_HEIGHT_KEY : EDITOR_WIDTH_KEY;
+      try {
+        const saved = Number(window.localStorage.getItem(key));
+        if (Number.isFinite(saved) && saved > 0) {
+          applySize(saved);
+        }
+      } catch {
+        // Ignore unavailable storage.
+      }
+    };
+
+    const updateResizerAccessibility = () => {
+      elements.editorResizer.setAttribute(
+        'aria-orientation',
+        isVerticalPanel() ? 'horizontal' : 'vertical',
+      );
+    };
+
+    const refreshEditor = () => {
+      if (state.editor) {
+        state.editor.refresh();
+      }
+    };
+
+    restoreSize();
+    updateResizerAccessibility();
+
+    state.applyEditorLayout = () => {
+      updateResizerAccessibility();
+      restoreSize();
+      refreshEditor();
+    };
+
+    let dragging = false;
+
+    const stopDragging = () => {
+      if (!dragging) {
+        return;
+      }
+      dragging = false;
+      document.body.classList.remove('is-resizing', 'is-resizing-col', 'is-resizing-row');
+      saveSize(isVerticalPanel() ? EDITOR_HEIGHT_KEY : EDITOR_WIDTH_KEY, currentSize());
+      refreshEditor();
+    };
+
+    elements.editorResizer.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) {
+        return;
+      }
+      dragging = true;
+      event.preventDefault();
+      document.body.classList.add(
+        'is-resizing',
+        isVerticalPanel() ? 'is-resizing-row' : 'is-resizing-col',
+      );
+      try {
+        elements.editorResizer.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is optional.
+      }
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (!dragging) {
+        return;
+      }
+      const mainRect = elements.mainContent.getBoundingClientRect();
+      const position = state.settings.editorPosition;
+      let nextSize;
+      if (isVerticalPanel()) {
+        nextSize =
+          position === 'top'
+            ? event.clientY - mainRect.top
+            : mainRect.bottom - event.clientY;
+      } else {
+        nextSize =
+          position === 'left'
+            ? event.clientX - mainRect.left
+            : mainRect.right - event.clientX;
+      }
+      applySize(nextSize);
+    });
+
+    window.addEventListener('pointerup', stopDragging);
+    window.addEventListener('pointercancel', stopDragging);
+
+    elements.editorResizer.addEventListener('keydown', (event) => {
+      const position = state.settings.editorPosition;
+      if (isVerticalPanel()) {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+          return;
+        }
+        event.preventDefault();
+        const grow = position === 'top' ? event.key === 'ArrowDown' : event.key === 'ArrowUp';
+        const size = applySize(currentSize() + (grow ? 24 : -24));
+        saveSize(EDITOR_HEIGHT_KEY, size);
+      } else {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+          return;
+        }
+        event.preventDefault();
+        const grow = position === 'left' ? event.key === 'ArrowRight' : event.key === 'ArrowLeft';
+        const size = applySize(currentSize() + (grow ? 24 : -24));
+        saveSize(EDITOR_WIDTH_KEY, size);
+      }
+      refreshEditor();
+    });
+
+    window.addEventListener('resize', () => {
+      restoreSize();
+      refreshEditor();
+    });
+  }
+
+  function displayNameForUrl(url) {
+    const segments = url.pathname.split('/').filter(Boolean);
+    const lastSegment = segments.length > 0 ? segments[segments.length - 1] : '';
+    if (!lastSegment) {
+      return url.host || url.href;
+    }
+    try {
+      return decodeURIComponent(lastSegment);
+    } catch {
+      return lastSegment;
+    }
+  }
+
+  function appendCacheBuster(url) {
+    try {
+      const parsed = new URL(url);
+      parsed.searchParams.set('_swagger_ui_desktop_reload', String(Date.now()));
+      return parsed.href;
+    } catch {
+      return url;
+    }
+  }
+
+  function renderSpec(spec, options = {}) {
+    if (!spec || typeof spec.url !== 'string' || spec.url.length === 0) {
+      showToast(t('toast.invalidSpec'));
+      return;
+    }
+
+    if (typeof window.SwaggerUIBundle !== 'function') {
+      setLoading(false);
+      showToast(t('toast.swaggerMissing'));
+      return;
+    }
+
+    closeUrlDialog();
+    closeSaveDialog();
+
+    const renderToken = state.renderToken + 1;
+    state.renderToken = renderToken;
+    state.currentSpec = spec;
+    updateSpecIndicator(spec);
+    if (!options.preserveEditor) {
+      void loadEditorContent(spec);
+    }
+    setLoading(true);
+
+    if (typeof state.currentCleanup === 'function') {
+      state.currentCleanup();
+      state.currentCleanup = null;
+    }
+
+    // Recreate the mount node so a new Swagger UI instance starts cleanly
+    // every time a different specification is loaded.
+    const oldRoot = document.getElementById('swagger-ui');
+    const root = oldRoot.cloneNode(false);
+    oldRoot.replaceWith(root);
+    elements.swaggerRoot = root;
+
+    let finished = false;
+    let errorObserver = null;
+    let fallbackTimer = null;
+
+    const cleanup = () => {
+      if (errorObserver) {
+        errorObserver.disconnect();
+        errorObserver = null;
+      }
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (state.currentCleanup === cleanup) {
+        state.currentCleanup = null;
+      }
+    };
+
+    const finish = () => {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      cleanup();
+      if (renderToken === state.renderToken) {
+        setLoading(false);
+      }
+    };
+
+    state.currentCleanup = cleanup;
+
+    // onComplete covers successful loads. The observer below detects the
+    // error panel rendered by Swagger UI when a specification cannot be
+    // downloaded or parsed, so the loading overlay never stays stuck.
+    errorObserver = new MutationObserver(() => {
+      if (root.querySelector('.errors-wrapper')) {
+        finish();
+      }
+    });
+    errorObserver.observe(root, { childList: true, subtree: true });
+    fallbackTimer = setTimeout(finish, 30000);
+
+    const fetchUrl =
+      options.reload && spec.kind === 'url' ? appendCacheBuster(spec.url) : spec.url;
+    const swaggerConfig = {
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      displayRequestDuration: true,
+      docExpansion: 'list',
+      filter: true,
+      persistAuthorization: true,
+      validatorUrl: null,
+      withCredentials: false,
+      oauth2RedirectUrl: `${window.location.origin}/oauth2-redirect.html`,
+      presets: [window.SwaggerUIBundle.presets.apis, window.SwaggerUIStandalonePreset],
+      plugins: [window.SwaggerUIBundle.plugins.DownloadUrl],
+      layout: 'StandaloneLayout',
+      onComplete: finish,
+    };
+    if (options.inlineSpec) {
+      swaggerConfig.spec = options.inlineSpec;
+    } else {
+      swaggerConfig.url = fetchUrl;
+    }
+
+    try {
+      const ui = window.SwaggerUIBundle(swaggerConfig);
+
+      state.ui = ui;
+      window.ui = ui;
+    } catch (error) {
+      finish();
+      showToast(t('toast.initFailed', { error: errorMessage(error) }));
+    }
+  }
+
+  function reloadCurrentSpec() {
+    if (!state.currentSpec) {
+      return;
+    }
+    cancelLiveUpdate();
+    if (state.editor && state.editor.getValue().trim().length > 0) {
+      void applyLiveContent({ force: true });
+    } else {
+      renderSpec(state.currentSpec, { reload: true });
+    }
+  }
+
+  function renderDemoMenu() {
+    if (!elements.demoDropdown) {
+      return;
+    }
+    elements.demoDropdown.textContent = '';
+    state.demoSpecs.forEach((spec) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'demo-menu-item';
+      item.setAttribute('role', 'menuitem');
+      item.dataset.demoId = spec.id || '';
+      item.textContent = spec.label || spec.name || spec.id || '';
+      elements.demoDropdown.appendChild(item);
+    });
+    if (elements.btnDemo) {
+      elements.btnDemo.disabled = state.demoSpecs.length === 0;
+    }
+  }
+
+  function closeDemoMenu(options = {}) {
+    if (!elements.demoDropdown || elements.demoDropdown.hidden) {
+      return;
+    }
+    elements.demoDropdown.hidden = true;
+    if (elements.btnDemo) {
+      elements.btnDemo.setAttribute('aria-expanded', 'false');
+      if (options.restoreFocus) {
+        elements.btnDemo.focus();
+      }
+    }
+  }
+
+  function openDemoMenu() {
+    if (!elements.demoDropdown || state.demoSpecs.length === 0) {
+      return;
+    }
+    elements.demoDropdown.hidden = false;
+    if (elements.btnDemo) {
+      elements.btnDemo.setAttribute('aria-expanded', 'true');
+    }
+    const first = elements.demoDropdown.querySelector('.demo-menu-item');
+    if (first) {
+      first.focus();
+    }
+  }
+
+  function toggleDemoMenu() {
+    if (!elements.demoDropdown) {
+      return;
+    }
+    if (elements.demoDropdown.hidden) {
+      openDemoMenu();
+    } else {
+      closeDemoMenu();
+    }
+  }
+
+  function loadDemoSpec(id) {
+    const spec = state.demoSpecs.find((item) => item.id === id);
+    if (!spec) {
+      showToast(t('toast.sampleMissing'));
+      return;
+    }
+    closeDemoMenu();
+    renderSpec(spec);
+  }
+
+  function loadSampleSpec() {
+    const spec = state.sampleSpec || state.demoSpecs[0] || null;
+    if (!spec) {
+      showToast(t('toast.sampleMissing'));
+      return;
+    }
+    closeDemoMenu();
+    renderSpec(spec);
+  }
+
+  async function openLocalFile() {
+    if (!api) {
+      return;
+    }
+    try {
+      const result = await api.chooseSpecFile();
+      if (!result || !result.ok) {
+        showToast(
+          t('toast.openFileFailed', {
+            error: (result && result.error) || t('toast.unknownError'),
+          }),
+        );
+        return;
+      }
+      if (result.spec) {
+        renderSpec(result.spec);
+      }
+    } catch (error) {
+      showToast(t('toast.openFileFailed', { error: errorMessage(error) }));
+    }
+  }
+
+  async function openDroppedFile(filePath) {
+    if (!api) {
+      return;
+    }
+    if (!filePath) {
+      showToast(t('toast.filePathUnknown'));
+      return;
+    }
+    try {
+      const result = await api.openSpecPath(filePath);
+      if (!result || !result.ok) {
+        showToast(
+          t('toast.openFileFailed', {
+            error: (result && result.error) || t('toast.unknownError'),
+          }),
+        );
+        return;
+      }
+      if (result.spec) {
+        renderSpec(result.spec);
+      }
+    } catch (error) {
+      showToast(t('toast.openFileFailed', { error: errorMessage(error) }));
+    }
+  }
+
+  function showUrlError(message) {
+    elements.urlError.textContent = message;
+    elements.urlError.hidden = false;
+    elements.urlInput.setAttribute('aria-invalid', 'true');
+    elements.urlInput.focus();
+    elements.urlInput.select();
+  }
+
+  function clearUrlError() {
+    elements.urlError.hidden = true;
+    elements.urlError.textContent = '';
+    elements.urlInput.removeAttribute('aria-invalid');
+  }
+
+  function openUrlDialog() {
+    clearUrlError();
+    elements.urlInput.value =
+      state.currentSpec && state.currentSpec.kind === 'url' ? state.currentSpec.url : '';
+
+    if (!elements.urlDialog.open) {
+      elements.urlDialog.showModal();
+    }
+
+    requestAnimationFrame(() => {
+      elements.urlInput.focus();
+      elements.urlInput.select();
+    });
+  }
+
+  function closeUrlDialog() {
+    if (elements.urlDialog.open) {
+      elements.urlDialog.close();
+    }
+  }
+
+  function openSaveDialog() {
+    if (!state.currentSpec) {
+      showToast(t('toast.invalidSpec'));
+      return;
+    }
+    const name = state.currentSpec.name || '';
+    elements.saveFormat.value =
+      state.currentFormat || (/\.json$/i.test(name) ? 'json' : 'yaml');
+    if (!elements.saveDialog.open) {
+      elements.saveDialog.showModal();
+    }
+  }
+
+  function closeSaveDialog() {
+    if (elements.saveDialog.open) {
+      elements.saveDialog.close();
+    }
+  }
+
+  async function handleSaveSubmit(event) {
+    event.preventDefault();
+    if (!api || !state.currentSpec) {
+      showToast(t('toast.invalidSpec'));
+      return;
+    }
+
+    const format = elements.saveFormat.value === 'json' ? 'json' : 'yaml';
+    const spec = state.currentSpec;
+    const content = state.editor ? state.editor.getValue() : '';
+    closeSaveDialog();
+    elements.btnSave.disabled = true;
+
+    try {
+      const result = await api.saveSpec({
+        content,
+        suggestedName: spec.name,
+        format,
+      });
+      if (!result || !result.ok) {
+        showToast(
+          t('toast.saveFailed', {
+            error: (result && result.error) || t('toast.unknownError'),
+          }),
+        );
+        return;
+      }
+      if (!result.canceled && result.filePath) {
+        showToast(t('toast.saveSuccess', { path: result.filePath }), 9000);
+      }
+    } catch (error) {
+      showToast(t('toast.saveFailed', { error: errorMessage(error) }));
+    } finally {
+      elements.btnSave.disabled = false;
+    }
+  }
+
+  function handleUrlSubmit(event) {
+    event.preventDefault();
+    const rawUrl = elements.urlInput.value.trim();
+
+    if (!rawUrl) {
+      showUrlError(t('dialog.url.error.empty'));
+      return;
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(rawUrl);
+    } catch {
+      showUrlError(t('dialog.url.error.invalid'));
+      return;
+    }
+
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      showUrlError(t('dialog.url.error.protocol'));
+      return;
+    }
+
+    closeUrlDialog();
+    renderSpec({
+      kind: 'url',
+      name: displayNameForUrl(parsedUrl),
+      tooltip: parsedUrl.href,
+      url: parsedUrl.href,
+    });
+  }
+
+  function hasFilePayload(event) {
+    const transfer = event.dataTransfer;
+    if (!transfer) {
+      return false;
+    }
+
+    if (transfer.types) {
+      for (let index = 0; index < transfer.types.length; index += 1) {
+        if (transfer.types[index] === 'Files') {
+          return true;
+        }
+      }
+    }
+
+    if (transfer.items) {
+      for (let index = 0; index < transfer.items.length; index += 1) {
+        if (transfer.items[index].kind === 'file') {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  function hideDropOverlay() {
+    state.dragDepth = 0;
+    elements.dropOverlay.hidden = true;
+  }
+
+  function bindDragAndDrop() {
+    window.addEventListener('dragenter', (event) => {
+      if (!hasFilePayload(event)) {
+        return;
+      }
+      event.preventDefault();
+      state.dragDepth += 1;
+      elements.dropOverlay.hidden = false;
+    });
+
+    window.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      if (hasFilePayload(event) && event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy';
+      }
+    });
+
+    window.addEventListener('dragleave', (event) => {
+      if (!hasFilePayload(event) && state.dragDepth === 0) {
+        return;
+      }
+      event.preventDefault();
+      state.dragDepth = Math.max(0, state.dragDepth - 1);
+      if (state.dragDepth === 0) {
+        elements.dropOverlay.hidden = true;
+      }
+    });
+
+    window.addEventListener('drop', (event) => {
+      event.preventDefault();
+      hideDropOverlay();
+
+      const files = event.dataTransfer ? Array.from(event.dataTransfer.files || []) : [];
+      if (files.length === 0) {
+        return;
+      }
+
+      if (files.length > 1) {
+        showToast(t('toast.multiFile'));
+      }
+
+      const filePath = api.getPathForFile(files[0]);
+      void openDroppedFile(filePath);
+    });
+  }
+
+  function bindEvents() {
+    initEditor();
+    initEditorResizer();
+
+    elements.editorStatus.addEventListener('click', () => {
+      if (elements.editorStatus.dataset.state !== 'modified') {
+        return;
+      }
+      applyEditorChangesManually();
+    });
+
+    elements.btnOpenFile.addEventListener('click', () => {
+      void openLocalFile();
+    });
+    elements.btnOpenUrl.addEventListener('click', openUrlDialog);
+    elements.btnSave.addEventListener('click', openSaveDialog);
+    elements.btnDemo.addEventListener('click', toggleDemoMenu);
+    elements.btnReload.addEventListener('click', reloadCurrentSpec);
+
+    if (elements.demoDropdown) {
+      elements.demoDropdown.addEventListener('click', (event) => {
+        const item = event.target.closest('.demo-menu-item');
+        if (!item) {
+          return;
+        }
+        loadDemoSpec(item.dataset.demoId);
+      });
+      elements.demoDropdown.addEventListener('keydown', (event) => {
+        const items = Array.from(elements.demoDropdown.querySelectorAll('.demo-menu-item'));
+        if (items.length === 0) {
+          return;
+        }
+        const currentIndex = items.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          items[(currentIndex + 1 + items.length) % items.length].focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          items[(currentIndex - 1 + items.length) % items.length].focus();
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          items[0].focus();
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          items[items.length - 1].focus();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeDemoMenu({ restoreFocus: true });
+        } else if (event.key === 'Tab') {
+          closeDemoMenu();
+        }
+      });
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!elements.demoDropdown || elements.demoDropdown.hidden) {
+        return;
+      }
+      if (
+        !elements.demoDropdown.contains(event.target) &&
+        !(elements.btnDemo && elements.btnDemo.contains(event.target))
+      ) {
+        closeDemoMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (
+        event.key === 'Escape' &&
+        elements.demoDropdown &&
+        !elements.demoDropdown.hidden
+      ) {
+        closeDemoMenu({ restoreFocus: true });
+      }
+    });
+
+    elements.urlForm.addEventListener('submit', handleUrlSubmit);
+    elements.urlCancel.addEventListener('click', closeUrlDialog);
+    elements.urlInput.addEventListener('input', clearUrlError);
+    elements.urlDialog.addEventListener('click', (event) => {
+      if (event.target === elements.urlDialog) {
+        closeUrlDialog();
+      }
+    });
+
+    elements.saveForm.addEventListener('submit', (event) => {
+      void handleSaveSubmit(event);
+    });
+    elements.saveCancel.addEventListener('click', closeSaveDialog);
+    elements.saveDialog.addEventListener('click', (event) => {
+      if (event.target === elements.saveDialog) {
+        closeSaveDialog();
+      }
+    });
+
+    elements.toastClose.addEventListener('click', hideToast);
+
+    bindDragAndDrop();
+  }
+
+  function bindDesktopEvents() {
+    if (!api) {
+      return;
+    }
+
+    api.onOpenSpec((spec) => {
+      if (spec) {
+        renderSpec(spec);
+      }
+    });
+
+    api.onMenuAction((action) => {
+      if (action === 'open-url') {
+        openUrlDialog();
+      } else if (action === 'reload') {
+        reloadCurrentSpec();
+      } else if (action === 'sample') {
+        loadSampleSpec();
+      } else if (typeof action === 'string' && action.startsWith('demo:')) {
+        loadDemoSpec(action.slice('demo:'.length));
+      }
+    });
+
+    api.onSettingsChange((settings) => {
+      applySettings(settings);
+    });
+  }
+
+  async function init() {
+    bindEvents();
+
+    if (!api) {
+      setLoading(false);
+      showToast(t('toast.bootstrapUnavailable'));
+      return;
+    }
+
+    if (state.initialized) {
+      return;
+    }
+    state.initialized = true;
+    bindDesktopEvents();
+
+    try {
+      const bootstrap = await api.getBootstrap();
+      applyTranslations(bootstrap.locale, bootstrap.direction, bootstrap.translations);
+      state.sampleSpec = bootstrap.sampleSpec;
+      state.demoSpecs = Array.isArray(bootstrap.demoSpecs)
+        ? bootstrap.demoSpecs
+        : bootstrap.sampleSpec
+          ? [bootstrap.sampleSpec]
+          : [];
+      renderDemoMenu();
+      applySettings(bootstrap.settings);
+
+      if (bootstrap.startupNotice) {
+        showToast(bootstrap.startupNotice, 9000);
+      }
+
+      if (bootstrap.initialSpec) {
+        renderSpec(bootstrap.initialSpec);
+        return;
+      }
+
+      if (await restoreSavedEditorContent(bootstrap.sampleSpec)) {
+        return;
+      }
+
+      const initialSpec = bootstrap.sampleSpec;
+      if (!initialSpec) {
+        setLoading(false);
+        showToast(t('toast.noSpecAvailable'));
+        return;
+      }
+
+      renderSpec(initialSpec);
+    } catch (error) {
+      setLoading(false);
+      showToast(t('toast.initError', { error: errorMessage(error) }));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      void init();
+    });
+  } else {
+    void init();
+  }
+})();

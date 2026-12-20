@@ -1,0 +1,41 @@
+{
+  "name": "swagger-ui-desktop",
+  "productName": "Swagger UI Desktop",
+  "version": "1.0.0",
+  "description": "Swagger UI come applicazione desktop Electron, con supporto a specifiche OpenAPI locali e remote.",
+  "main": "src/main.js",
+  "desktopName": "swagger-ui-desktop.desktop",
+  "private": true,
+  "homepage": "https://swagger.io/tools/swagger-ui/",
+  "license": "GPL-3.0-only",
+  "author": {
+    "name": "Swagger UI Desktop Contributors",
+    "email": "maintainers@swagger-ui-desktop.local"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scarfSettings": {
+    "enabled": false
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --linux",
+    "dist:deb": "electron-builder --linux deb",
+    "dist:rpm": "electron-builder --linux rpm",
+    "dist:appimage": "electron-builder --linux AppImage",
+    "dist:snap": "electron-builder --linux snap",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "codemirror": "^5.65.21",
+    "swagger-ui-dist": "^5.36.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

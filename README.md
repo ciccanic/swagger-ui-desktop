@@ -1,0 +1,261 @@
+# Swagger UI Desktop
+
+Electron desktop application that runs **Swagger UI** locally and lets you view
+and try OpenAPI/Swagger APIs from local files or remote URLs.
+
+The application is named **Swagger UI Desktop**; Swagger UI is provided by the
+npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
+(version `5.36.0` in `package.json`, updateable with `npm update swagger-ui-dist`).
+
+## Features
+
+- Local Swagger UI served by a small HTTP server bound only to `127.0.0.1`,
+  protected by a random session token.
+- Bundled OpenAPI 3.0, 3.1 and 3.2 Petstore demo specifications, available even offline.
+- Open local `.yaml`, `.yml` and `.json` specifications using the toolbar
+  button, the menu (`Ctrl+O`) or drag and drop.
+- Relative `$ref` support for files in the same folder as the opened
+  specification (paths escaping that folder are blocked for security).
+- Open remote specifications via `http://` or `https://` URLs (`Ctrl+Shift+O`).
+- Integrated text editor with YAML/JSON syntax highlighting (powered by CodeMirror).
+- Live preview: Swagger UI reloads automatically after specification is modified in the
+  editor. Invalid syntax is reported without replacing the last valid preview.
+- Export the editor content as **YAML** (`.yaml`/`.yml`) or **JSON** (`.json`)
+  via the **Save** button, with conversion and destination chosen in the system
+  save dialog. If the selected format matches the editor content, the text is
+  saved as-is, preserving formatting and comments.
+- Application settings in the menu:
+  - editor panel position: left (default), right, top or bottom;
+  - enable/disable live updates from the editor;
+  - update delay after typing stops: 0.5 s to 5 s (default 1 s).
+- The editor content is persisted locally and restored automatically
+  at startup when no other file is passed from the command line.
+- Interface, menus and dialogs localized into 32 languages based on the system
+  language, with no manual language selector and English fallback.
+- Specification reload (`Ctrl+R`), filtering, deep linking, request duration,
+  authorization persistence and online validator disabled.
+- Single window: opening a file from a second instance loads it in the existing
+  window. A file can also be passed from the command line.
+- Electron security: `contextIsolation`, `sandbox`, no `nodeIntegration`,
+  minimal preload, CSP, external navigation blocked and new windows opened in
+  the system browser.
+- Linux packages `.deb`, `.rpm`, `.AppImage` and `.snap` built with
+  `electron-builder`; the desktop entry registers `application/yaml` and
+  `application/json` MIME types (`MimeType=application/yaml;application/json;`).
+
+## External dependencies
+
+### For development and local execution
+
+- **Node.js ≥ 22.12.0** and **npm** (required by Electron 45).
+- npm dependencies installed with `npm install`: `swagger-ui-dist` (Swagger UI),
+  `yaml` (YAML/JSON parsing and conversion), `codemirror` (editor and syntax
+  highlighting), plus Electron/`electron-builder` as development dependencies.
+- Linux environment with a graphical session (X11 or Wayland) and the usual
+  system libraries required by Electron (GTK 3, NSS, libgbm, libasound2, etc.).
+- Internet connection for `npm install`, for downloading the Electron binary
+  (if not already cached) and for loading remote specifications/APIs.
+
+### For building packages
+
+The build must be run on Linux. On first use `electron-builder` downloads
+Electron, `fpm`, the AppImage tools and the Snap template into its cache.
+
+| Target | External dependencies |
+| --- | --- |
+| `.deb` | No mandatory extra tool: `electron-builder` bundles `fpm`. On some distributions `dpkg` and `fakeroot` may be useful. |
+| `.rpm` | **`rpmbuild` is required**: package `rpm` on Debian/Ubuntu, `rpm-build` on Fedora/RHEL. |
+| `.AppImage` | No extra tool: the AppImage runtime is downloaded by `electron-builder`. |
+| `.snap` | On x86_64 the current configuration uses the prebuilt Snap template from `electron-builder` (no `snapcraft` needed). On architectures other than x86_64/armv7l, or if the template is disabled, **`snapcraft`** is required. Installing the `.snap` requires **`snapd`**. |
+
+Example on Debian/Ubuntu to build all targets:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y rpm fakeroot dpkg
+```
+
+### For running the packages
+
+- `.deb`: `apt`/`dpkg` (runtime dependencies are declared in the package).
+- `.rpm`: `dnf`/`zypper`/`rpm` (runtime dependencies are declared in the package).
+- `.AppImage`: usually none; if FUSE 2 is unavailable install `libfuse2`
+  (on Ubuntu 24.04 `libfuse2t64`) or run with `--appimage-extract-and-run`.
+- `.snap`: `snapd`; local installation with `snap install --dangerous`.
+
+## Running in development
+
+```bash
+npm install
+npm start
+```
+
+You can open a file directly at startup:
+
+```bash
+npm start -- ./path/to/openapi.yaml
+```
+
+Run the test suite (server, export, settings and translations):
+
+```bash
+npm test
+```
+
+## Building packages
+
+All targets are configured in `electron-builder.js`.
+Packages are written to the `dist/` folder.
+
+Package versions are computed at build time as
+`<effective swagger-ui-dist version>-<short latest commit id>` (for example
+`5.36.0-377333b`, from `swagger-ui-dist` `5.36.0` and
+`git rev-parse --short HEAD` returning `377333b`).
+
+```bash
+# All configured targets: deb, rpm, AppImage, snap
+npm run dist
+# equivalent:
+npx electron-builder
+
+# Single target
+npx electron-builder --linux deb
+npx electron-builder --linux rpm
+npx electron-builder --linux AppImage
+npx electron-builder --linux snap
+
+# Unpacked directory only (dist/linux-unpacked)
+npm run pack
+```
+
+The scripts `npm run dist:deb`, `dist:rpm`, `dist:appimage` and `dist:snap`
+are also available.
+
+Artifacts produced on x86_64 (with example version `5.36.0-377333b`):
+
+- `dist/swagger-ui-desktop-5.36.0-377333b-amd64.deb`
+- `dist/swagger-ui-desktop-5.36.0-377333b-x86_64.rpm`
+- `dist/swagger-ui-desktop-5.36.0-377333b-x86_64.AppImage`
+- `dist/swagger-ui-desktop-5.36.0-377333b-amd64.snap`
+
+## Installing and running packages
+
+```bash
+# Debian / Ubuntu
+sudo apt install ./dist/swagger-ui-desktop-5.36.0-377333b-amd64.deb
+# launch from the applications menu or:
+"/opt/Swagger UI Desktop/swagger-ui-desktop"
+
+# Fedora / RHEL / openSUSE
+sudo dnf install ./dist/swagger-ui-desktop-5.36.0-377333b-x86_64.rpm
+# launch from the applications menu or:
+"/opt/Swagger UI Desktop/swagger-ui-desktop"
+
+# AppImage
+chmod +x ./dist/swagger-ui-desktop-5.36.0-377333b-x86_64.AppImage
+./dist/swagger-ui-desktop-5.36.0-377333b-x86_64.AppImage
+# if FUSE 2 is unavailable:
+./dist/swagger-ui-desktop-5.36.0-377333b-x86_64.AppImage --appimage-extract-and-run
+
+# Snap (local package not signed by the store)
+sudo snap install --dangerous ./dist/swagger-ui-desktop-5.36.0-377333b-amd64.snap
+swagger-ui-desktop
+sudo snap remove swagger-ui-desktop
+```
+
+## Usage
+
+- At startup the editor content saved in `localStorage` is restored and used
+  for the live preview, unless a specification file is passed on the command
+  line (in which case that file is opened). With no saved content, the bundled
+  OpenAPI 3.0 Petstore demo specification is loaded.
+- **Open file** (`Ctrl+O`) opens the picker for a `.yaml`, `.yml` or `.json`
+  file.
+- **Open URL** (`Ctrl+Shift+O`) asks for the URL of a remote specification.
+- Drop a specification file onto the window to open it.
+- The **Editor** panel shows the text of the current specification (YAML or
+  JSON) with syntax highlighting. Its position can be changed from the
+  application menu under **Settings → Editor position** (left, right, top or
+  bottom); drag the separator to resize it (or use the arrow keys when the
+  separator is focused).
+- From **Settings** you can also disable/enable **Live updates** and choose the
+  **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s). When
+  live updates are enabled, Swagger UI refreshes automatically after the
+  configured delay; the header status shows `Modified`, `Up to date` or
+  `Invalid specification`. When the status is `Modified`, clicking the status
+  badge applies the editor changes to Swagger UI immediately (useful when live
+  updates are disabled or before the delay expires).
+- **Save** exports the current editor content: choose YAML or JSON in the app
+  dialog, then path and file name in the system dialog. The text is validated;
+  if the selected format matches the content it is saved unchanged, otherwise
+  it is converted. The default name comes from the current specification and
+  the extension is adapted to the chosen format.
+- **Demo** opens a menu to load one of the bundled Petstore demos:
+  **OpenAPI 3.0 Petstore** (`assets/sample/openapi-3.0.0.yaml`),
+  **OpenAPI 3.1 Petstore** (`assets/sample/openapi-3.1.0.yaml`) or
+  **OpenAPI 3.2 Petstore** (`assets/sample/openapi-3.2.0.yaml`). The same demos
+  are available from **File → Load demo specification**. The reload button (or
+  `Ctrl+R`) reloads the preview using the current editor content.
+- `Ctrl+Shift+I` opens developer tools; the `?` menu shows version information.
+
+### Notes and limitations
+
+- Remote specifications and "Try it out" calls are executed by the renderer:
+  the target server must allow cross-origin requests from the local origin
+  `http://127.0.0.1:<port>` (for remote specifications) and from the API origin
+  itself. Otherwise download the specification and open it as a local file.
+- Local `$ref` references work for files in the same folder (or subfolders) as
+  the opened specification; references to parent directories are blocked.
+- OAuth2/OIDC flows requiring a popup window are not supported: new windows are
+  opened in the system browser. Swagger UI API key, Bearer and Basic
+  authorizations are supported and persist across restarts.
+- A window opened with a local file exposes only that specification and the
+  files in its folder, through an unguessable URL with a session token.
+- `localStorage` is origin-scoped; to let it persist across restarts the app
+  tries to reuse the same loopback port saved in its user data folder, falling
+  back to a random port if it is unavailable.
+
+## Language
+
+The interface language is derived automatically from the system settings at
+startup (e.g. `it_IT.UTF-8` → Italian, `en_US.UTF-8` → English, `pt_BR` →
+Brazilian Portuguese, `zh_TW` → Traditional Chinese) and cannot be changed from
+the app. Unsupported languages fall back to English (`en`).
+
+Included languages: `en`, `it`, `es`, `fr`, `de`, `pt`, `pt-BR`, `nl`, `sv`,
+`da`, `nb` (also `no`), `fi`, `pl`, `cs`, `ro`, `hu`, `bg`, `el`, `ru`, `uk`,
+`tr`, `ar`, `he`, `fa`, `hi`, `zh-CN`, `zh-TW`, `ja`, `ko`, `vi`, `th`, `id`.
+
+Regional variants are also supported through the base language (e.g. `fr-CA` →
+`fr`, `es-MX` → `es`), with RTL layout for Arabic, Hebrew and Persian.
+Application menus, dialogs, notifications and error messages are localized;
+texts generated internally by Swagger UI remain in English because the
+`swagger-ui-dist` package does not include translation files.
+
+## Project structure
+
+```text
+electron-builder.js  electron-builder configuration and package versioning
+scripts/package-version.js  computes `<swagger-ui version>-<short commit>`
+src/main.js              Electron main process, menu, IPC and window
+src/demos.js             bundled Petstore demo specifications (3.0, 3.1, 3.2)
+src/preload.js           secure bridge to the renderer
+src/server.js            local HTTP server (Swagger UI/CodeMirror assets and specs)
+src/settings.js          application settings defaults and normalization
+src/spec-export.js       YAML/JSON parsing, conversion and live preview preparation
+src/i18n.js              system language detection and translation function
+src/locales/             interface translations (32 languages)
+src/renderer/            app interface (HTML, CSS, JS)
+assets/sample/           bundled Petstore demo specifications
+build/icons/             application icons (generated from build/icon.svg)
+test/                    server, export, settings and translation tests
+```
+
+## License
+
+Application code: **GNU General Public License v3.0** (see `LICENSE`). Swagger UI / `swagger-ui-dist`: Apache-2.0. CodeMirror: MIT.
+
+
+## Credits
+
+Created with the help of _DeepSeek 4.1-Flash 1214_.

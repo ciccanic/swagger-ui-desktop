@@ -1,0 +1,52 @@
+'use strict';
+
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+function readSwaggerUiVersion(rootDir = PROJECT_ROOT) {
+  const packagePath = require.resolve('swagger-ui-dist/package.json', {
+    paths: [rootDir],
+  });
+  const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+  if (typeof packageJson.version !== 'string' || packageJson.version.trim().length === 0) {
+    throw new Error('Unable to determine the effective swagger-ui-dist version.');
+  }
+  return packageJson.version.trim();
+}
+
+function readShortCommitId(rootDir = PROJECT_ROOT, execFileSyncImpl = execFileSync) {
+  let output;
+  try {
+    output = execFileSyncImpl('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (error) {
+    throw new Error('Unable to determine the latest git commit id.', { cause: error });
+  }
+  const commitId = String(output || '').trim();
+  if (!commitId) {
+    throw new Error('Unable to determine the latest git commit id.');
+  }
+  return commitId;
+}
+
+function getPackageVersion(options = {}) {
+  const rootDir = options.rootDir || PROJECT_ROOT;
+  const swaggerUiVersion =
+    options.swaggerUiVersion || readSwaggerUiVersion(rootDir);
+  const commitId =
+    options.commitId ||
+    readShortCommitId(rootDir, options.execFileSyncImpl);
+  return `${swaggerUiVersion}-${commitId}`;
+}
+
+module.exports = {
+  getPackageVersion,
+  readShortCommitId,
+  readSwaggerUiVersion,
+};
