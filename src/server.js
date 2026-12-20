@@ -178,10 +178,7 @@ function createAppServer({
   }
 
   let port = null;
-  const allowedSampleFiles = new Set([
-    'openapi.yaml',
-    ...DEMO_SPECS.map((demo) => demo.fileName),
-  ]);
+  const allowedSampleFiles = new Set(DEMO_SPECS.map((demo) => demo.fileName));
   const resolvedCodeMirrorDir =
     codeMirrorDir || path.dirname(require.resolve('codemirror/package.json'));
 

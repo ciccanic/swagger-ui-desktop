@@ -92,7 +92,7 @@
           <span data-i18n="toolbar.openUrl">Open URL</span>
         </button>
 
-        <button type="button" class="btn" id="btn-save" title="Save specification" data-i18n-title="toolbar.save">
+        <button type="button" class="btn" id="btn-save" title="Save specification (Ctrl+S)" data-i18n-title="toolbar.save" data-shortcut="Ctrl+S">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path
               d="M10 3v9m0 0-3.2-3.2M10 12l3.2-3.2"
@@ -111,6 +111,27 @@
             />
           </svg>
           <span data-i18n="toolbar.save">Save</span>
+        </button>
+
+        <button type="button" class="btn" id="btn-save-as" title="Save specification as… (Ctrl+Shift+S)" data-i18n-title="toolbar.saveAs" data-shortcut="Ctrl+Shift+S">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d="M10 3v9m0 0-3.2-3.2M10 12l3.2-3.2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M4.5 14.5v1A1.5 1.5 0 0 0 6 17h8a1.5 1.5 0 0 0 1.5-1.5v-1"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span data-i18n="toolbar.saveAs">Save as…</span>
         </button>
 
         <div class="demo-menu" id="demo-menu-wrap">
@@ -267,27 +288,8 @@
       </form>
     </dialog>
 
-
-    <dialog class="dialog" id="save-dialog" aria-labelledby="save-dialog-title">
-      <form id="save-form">
-        <h2 id="save-dialog-title" data-i18n="dialog.save.title">Save specification</h2>
-        <p class="dialog-description" data-i18n="dialog.save.description">
-          Choose the format to export the current specification.
-        </p>
-        <label for="save-format" data-i18n="dialog.save.format">Format</label>
-        <select id="save-format" name="format">
-          <option value="yaml" data-i18n="dialog.save.yaml">YAML (.yaml)</option>
-          <option value="json" data-i18n="dialog.save.json">JSON (.json)</option>
-        </select>
-        <div class="dialog-actions">
-          <button type="button" class="btn" id="save-cancel" data-i18n="dialog.cancel">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="save-submit" data-i18n="dialog.save.submit">Save…</button>
-        </div>
-      </form>
-    </dialog>
-
-    <div class="toast" id="toast" role="alert" hidden>
-      <svg viewBox="0 0 20 20" aria-hidden="true">
+    <div class="toast" id="toast" data-kind="warning" role="alert" hidden>
+      <svg class="toast-icon toast-icon-warning" viewBox="0 0 20 20" aria-hidden="true">
         <path
           d="M10 2.6 18 17H2L10 2.6Z"
           fill="none"
@@ -297,6 +299,18 @@
         />
         <path d="M10 7.5v4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
         <circle cx="10" cy="14.3" r="1" fill="currentColor" />
+      </svg>
+      <svg class="toast-icon toast-icon-info" viewBox="0 0 20 20" aria-hidden="true">
+        <circle
+          cx="10"
+          cy="10"
+          r="7.4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+        <circle cx="10" cy="6.6" r="1" fill="currentColor" />
+        <path d="M10 9.2v4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
       </svg>
       <span id="toast-message"></span>
       <button type="button" class="toast-close" id="toast-close" aria-label="Close notification" data-i18n-aria-label="aria.closeNotification">

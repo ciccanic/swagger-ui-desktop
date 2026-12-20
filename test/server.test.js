@@ -253,13 +253,6 @@ test('blocca path traversal, slash codificate e symlink che escono dalla root', 
   assert.equal(malformed.status, 400);
 });
 
-test('serve la specifica demo integrata tramite la rotta dedicata', async () => {
-  const sample = await rawRequest(`/s/${TOKEN}/sample/openapi.yaml`);
-  assert.equal(sample.status, 200);
-  assert.match(sample.headers['content-type'], /^application\/yaml/);
-  assert.match(sample.body, /Swagger UI Desktop/);
-});
-
 test('serve tutte le demo OpenAPI Petstore 3.0, 3.1 e 3.2', async () => {
   for (const demo of DEMO_SPECS) {
     const response = await rawRequest(`/s/${TOKEN}/sample/${demo.fileName}`);

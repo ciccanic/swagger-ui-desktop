@@ -108,6 +108,10 @@ module.exports = {
     "Update delay",
 
     "Apply changes to preview",
+
+    "Save as…",
+    "Save",
+    "Save as…",
   ],
 
   it: [
@@ -217,6 +221,10 @@ module.exports = {
     "Ritardo aggiornamento",
 
     "Applica le modifiche all’anteprima",
+
+    "Salva come…",
+    "Salva",
+    "Salva come…",
   ],
 
   es: [
@@ -326,6 +334,10 @@ module.exports = {
     "Retardo de actualización",
 
     "Aplicar los cambios a la vista previa",
+
+    "Guardar como…",
+    "Guardar",
+    "Guardar como…",
   ],
 
   fr: [
@@ -435,6 +447,10 @@ module.exports = {
     "Délai de mise à jour",
 
     "Appliquer les modifications à l’aperçu",
+
+    "Enregistrer sous…",
+    "Enregistrer",
+    "Enregistrer sous…",
   ],
 
   de: [
@@ -544,6 +560,10 @@ module.exports = {
     "Aktualisierungsverzögerung",
 
     "Änderungen in der Vorschau übernehmen",
+
+    "Speichern unter…",
+    "Speichern",
+    "Speichern unter…",
   ],
 
   pt: [
@@ -653,6 +673,10 @@ module.exports = {
     "Atraso da atualização",
 
     "Aplicar as alterações à pré-visualização",
+
+    "Guardar como…",
+    "Guardar",
+    "Guardar como…",
   ],
 
   'pt-BR': [
@@ -762,6 +786,10 @@ module.exports = {
     "Atraso da atualização",
 
     "Aplicar as alterações à pré-visualização",
+
+    "Salvar como…",
+    "Salvar",
+    "Salvar como…",
   ],
 
   nl: [
@@ -871,5 +899,9 @@ module.exports = {
     "Vertraging voor bijwerken",
 
     "Wijzigingen op de voorvertoning toepassen",
+
+    "Opslaan als…",
+    "Opslaan",
+    "Opslaan als…",
   ],
 };

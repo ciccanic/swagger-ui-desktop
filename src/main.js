@@ -34,6 +34,7 @@ const {
   defaultFileName,
   detectSpecificationFormat,
   ensureFileExtension,
+  formatFromFileExtension,
   isSupportedFormat,
   loadTextFromUrl,
   parseSpecification,
@@ -61,6 +62,7 @@ let tr = createTranslator(DEFAULT_LOCALE);
 let appSettings = { ...DEFAULT_SETTINGS };
 
 const localRoots = new Map();
+const saveTargets = new Map();
 
 app.setName(APP_NAME);
 if (process.platform === 'win32') {
@@ -206,7 +208,20 @@ function encodePathSegments(relativePath) {
     .join('/');
 }
 
-async function registerLocalSpec(filePath) {
+function registerSaveTarget(filePath, format) {
+  const resolvedPath = path.resolve(filePath);
+  const targetFormat = isSupportedFormat(format)
+    ? format
+    : formatFromFileExtension(resolvedPath);
+  if (!targetFormat) {
+    throw new Error(tr('error.unsupportedFormat'));
+  }
+  const saveToken = crypto.randomBytes(18).toString('hex');
+  saveTargets.set(saveToken, { filePath: resolvedPath, format: targetFormat });
+  return saveToken;
+}
+
+async function registerLocalSpec(filePath, options = {}) {
   if (typeof filePath !== 'string' || filePath.trim().length === 0) {
     throw new Error(tr('error.invalidPath'));
   }
@@ -246,18 +261,23 @@ async function registerLocalSpec(filePath) {
   const fileName = path.basename(realFile);
   const specUrl = `${baseUrl}/s/${serverToken}/file/${rootId}/${encodePathSegments(fileName)}`;
 
-  return {
+  const spec = {
     kind: 'file',
     name: path.basename(requestedPath),
     tooltip: requestedPath,
     url: specUrl,
   };
+  if (options.allowSave !== false) {
+    spec.filePath = requestedPath;
+    spec.saveToken = registerSaveTarget(realFile, formatFromFileExtension(realFile));
+  }
+  return spec;
 }
 
 async function registerDemoSpec(demo) {
   const sampleDir = path.join(app.getAppPath(), 'assets', 'sample');
   const samplePath = path.join(sampleDir, demo.fileName);
-  const registered = await registerLocalSpec(samplePath);
+  const registered = await registerLocalSpec(samplePath, { allowSave: false });
   return {
     ...registered,
     id: demo.id,
@@ -452,6 +472,17 @@ function buildApplicationMenu() {
         },
         { type: 'separator' },
         {
+          label: tr('menu.save'),
+          accelerator: 'CmdOrCtrl+S',
+          click: () => sendMenuAction('save'),
+        },
+        {
+          label: tr('menu.saveAs'),
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => sendMenuAction('save-as'),
+        },
+        { type: 'separator' },
+        {
           label: tr('menu.reload'),
           accelerator: 'CmdOrCtrl+R',
           click: () => sendMenuAction('reload'),
@@ -596,10 +627,7 @@ function registerIpcHandlers() {
 }
 
 async function saveSpecification(payload) {
-  const { content, suggestedName, format } = payload || {};
-  if (!isSupportedFormat(format)) {
-    throw new Error(tr('error.unsupportedFormat'));
-  }
+  const { content, suggestedName, format, mode, saveToken } = payload || {};
   if (typeof content !== 'string' || content.trim().length === 0) {
     throw new Error(tr('error.saveParseFailed', { error: 'Empty document.' }));
   }
@@ -618,40 +646,66 @@ async function saveSpecification(payload) {
     );
   }
 
+  const sourceFormat = detectSpecificationFormat(content, suggestedName);
+  const defaultFormat = isSupportedFormat(format) ? format : sourceFormat;
+  let finalPath;
+  let targetFormat;
+  let resultToken;
+
+  if (mode === 'save') {
+    const target = typeof saveToken === 'string' ? saveTargets.get(saveToken) : null;
+    if (!target) {
+      throw new Error(tr('error.unauthorized'));
+    }
+    finalPath = target.filePath;
+    targetFormat = target.format;
+    resultToken = saveToken;
+  } else {
+    const fileName = defaultFileName(suggestedName, defaultFormat);
+    const documentsDir = app.getPath('documents') || app.getPath('home');
+    const yamlFilter = {
+      name: tr('dialog.save.yaml'),
+      extensions: ['yaml', 'yml'],
+    };
+    const jsonFilter = {
+      name: tr('dialog.save.json'),
+      extensions: ['json'],
+    };
+    const options = {
+      title: tr('dialog.save.title'),
+      defaultPath: path.join(documentsDir, fileName),
+      // Show the filter matching the current editor format first; the system
+      // dialog only allows YAML and JSON files.
+      filters:
+        defaultFormat === 'json' ? [jsonFilter, yamlFilter] : [yamlFilter, jsonFilter],
+    };
+
+    const result =
+      mainWindow && !mainWindow.isDestroyed()
+        ? await dialog.showSaveDialog(mainWindow, options)
+        : await dialog.showSaveDialog(options);
+
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+
+    // The selected extension decides the output format. If the user picks a
+    // name without a supported extension, keep the editor/current format and
+    // append the matching extension.
+    targetFormat = formatFromFileExtension(result.filePath) || defaultFormat;
+    finalPath = ensureFileExtension(result.filePath, targetFormat);
+    resultToken = registerSaveTarget(finalPath, targetFormat);
+  }
+
   let output;
   try {
     output =
-      detectSpecificationFormat(content, suggestedName) === format
-        ? content
-        : serializeSpecification(data, format);
+      sourceFormat === targetFormat ? content : serializeSpecification(data, targetFormat);
   } catch (error) {
     const mapped = mapSpecExportError(error);
     throw mapped || error;
   }
 
-  const fileName = defaultFileName(suggestedName, format);
-  const documentsDir = app.getPath('documents') || app.getPath('home');
-  const options = {
-    title: tr('dialog.save.title'),
-    defaultPath: path.join(documentsDir, fileName),
-    filters: [
-      {
-        name: format === 'yaml' ? tr('dialog.save.yaml') : tr('dialog.save.json'),
-        extensions: format === 'yaml' ? ['yaml', 'yml'] : ['json'],
-      },
-    ],
-  };
-
-  const result =
-    mainWindow && !mainWindow.isDestroyed()
-      ? await dialog.showSaveDialog(mainWindow, options)
-      : await dialog.showSaveDialog(options);
-
-  if (result.canceled || !result.filePath) {
-    return { canceled: true };
-  }
-
-  const finalPath = ensureFileExtension(result.filePath, format);
   try {
     await fsp.writeFile(finalPath, output, 'utf8');
   } catch (error) {
@@ -662,7 +716,13 @@ async function saveSpecification(payload) {
     );
   }
 
-  return { canceled: false, filePath: finalPath };
+  return {
+    canceled: false,
+    filePath: finalPath,
+    fileName: path.basename(finalPath),
+    format: targetFormat,
+    saveToken: resultToken,
+  };
 }
 
 function createMainWindow() {

@@ -10,6 +10,7 @@ const {
   defaultFileName,
   detectSpecificationFormat,
   ensureFileExtension,
+  formatFromFileExtension,
   loadSpecificationFromUrl,
   loadTextFromUrl,
   parseSpecification,
@@ -84,6 +85,18 @@ test('ensureFileExtension aggiunge o corregge l estensione', () => {
   assert.equal(ensureFileExtension('/tmp/api.json', 'json'), '/tmp/api.json');
   assert.equal(ensureFileExtension('/tmp/api.yaml', 'json'), '/tmp/api.yaml.json');
   assert.equal(ensureFileExtension('/tmp/api', 'json'), '/tmp/api.json');
+});
+
+test('formatFromFileExtension determina il formato dall estensione selezionata', () => {
+  assert.equal(formatFromFileExtension('/tmp/api.yaml'), 'yaml');
+  assert.equal(formatFromFileExtension('/tmp/api.yml'), 'yaml');
+  assert.equal(formatFromFileExtension('/tmp/api.YAML'), 'yaml');
+  assert.equal(formatFromFileExtension('/tmp/api.json'), 'json');
+  assert.equal(formatFromFileExtension('/tmp/api.JSON'), 'json');
+  assert.equal(formatFromFileExtension('/tmp/api'), null);
+  assert.equal(formatFromFileExtension('/tmp/api.txt'), null);
+  assert.equal(formatFromFileExtension(''), null);
+  assert.equal(formatFromFileExtension(undefined), null);
 });
 
 test('loadSpecificationFromUrl scarica e analizza una specifica con gestione errori', async () => {

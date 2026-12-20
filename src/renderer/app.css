@@ -890,6 +890,23 @@ html[dir="rtl"] #swagger-ui {
   margin-top: 1px;
 }
 
+.toast .toast-icon-info {
+  display: none;
+}
+
+.toast[data-kind="success"] {
+  background: #1f7a4d;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.toast[data-kind="success"] .toast-icon-warning {
+  display: none;
+}
+
+.toast[data-kind="success"] .toast-icon-info {
+  display: block;
+}
+
 .toast-close {
   flex: none;
   align-self: center;

@@ -22,10 +22,15 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
 - Integrated text editor with YAML/JSON syntax highlighting (powered by CodeMirror).
 - Live preview: Swagger UI reloads automatically after specification is modified in the
   editor. Invalid syntax is reported without replacing the last valid preview.
+- **Save** (`Ctrl+S`) overwrites the original local file directly, in its
+  original format, when the specification was loaded from a local file;
+  otherwise it behaves like **Save as…**. Both commands are also available in
+  the **File** menu.
 - Export the editor content as **YAML** (`.yaml`/`.yml`) or **JSON** (`.json`)
-  via the **Save** button, with conversion and destination chosen in the system
-  save dialog. If the selected format matches the editor content, the text is
-  saved as-is, preserving formatting and comments.
+  via **Save as…** (`Ctrl+Shift+S`), directly in the system save dialog with
+  YAML/JSON filters only. The format is inferred from the selected file
+  extension, with conversion when needed. If the selected format matches the
+  editor content, the text is saved as-is, preserving formatting and comments.
 - Application settings in the menu:
   - editor panel position: left (default), right, top or bottom;
   - enable/disable live updates from the editor;
@@ -187,11 +192,18 @@ sudo snap remove swagger-ui-desktop
   `Invalid specification`. When the status is `Modified`, clicking the status
   badge applies the editor changes to Swagger UI immediately (useful when live
   updates are disabled or before the delay expires).
-- **Save** exports the current editor content: choose YAML or JSON in the app
-  dialog, then path and file name in the system dialog. The text is validated;
-  if the selected format matches the content it is saved unchanged, otherwise
-  it is converted. The default name comes from the current specification and
-  the extension is adapted to the chosen format.
+- **Save** (`Ctrl+S`, also in **File → Save**) writes the editor content
+  straight back to the original local file in its original format. For demo
+  specifications, remote URLs or anything not loaded from a local file, it
+  behaves like **Save as…**.
+- **Save as…** (`Ctrl+Shift+S`, also in **File → Save as…**) opens the system
+  save dialog with YAML (`.yaml`/`.yml`) and JSON (`.json`) filters only. The
+  output format is inferred from the selected file extension; if the name has
+  no supported extension, the current editor format is used and the extension
+  is appended. The text is validated; if the selected format matches the
+  content it is saved unchanged, otherwise it is converted. The default name
+  comes from the current specification. After a successful **Save as…**, the
+  new file becomes the target for subsequent **Save** commands.
 - **Demo** opens a menu to load one of the bundled Petstore demos:
   **OpenAPI 3.0 Petstore** (`assets/sample/openapi-3.0.0.yaml`),
   **OpenAPI 3.1 Petstore** (`assets/sample/openapi-3.1.0.yaml`) or

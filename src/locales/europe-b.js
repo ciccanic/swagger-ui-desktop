@@ -108,6 +108,10 @@ module.exports = {
     "Fördröjning för uppdatering",
 
     "Tillämpa ändringarna på förhandsvisningen",
+
+    "Spara som…",
+    "Spara",
+    "Spara som…",
   ],
 
   da: [
@@ -217,6 +221,10 @@ module.exports = {
     "Forsinkelse for opdatering",
 
     "Anvend ændringerne på forhåndsvisningen",
+
+    "Gem som…",
+    "Gem",
+    "Gem som…",
   ],
 
   nb: [
@@ -326,6 +334,10 @@ module.exports = {
     "Forsinkelse for oppdatering",
 
     "Bruk endringene på forhåndsvisningen",
+
+    "Lagre som…",
+    "Lagre",
+    "Lagre som…",
   ],
 
   fi: [
@@ -435,6 +447,10 @@ module.exports = {
     "Päivitysviive",
 
     "Ota muutokset käyttöön esikatselussa",
+
+    "Tallenna nimellä…",
+    "Tallenna",
+    "Tallenna nimellä…",
   ],
 
   pl: [
@@ -544,6 +560,10 @@ module.exports = {
     "Opóźnienie aktualizacji",
 
     "Zastosuj zmiany w podglądzie",
+
+    "Zapisz jako…",
+    "Zapisz",
+    "Zapisz jako…",
   ],
 
   cs: [
@@ -653,6 +673,10 @@ module.exports = {
     "Zpoždění aktualizace",
 
     "Použít změny v náhledu",
+
+    "Uložit jako…",
+    "Uložit",
+    "Uložit jako…",
   ],
 
   ro: [
@@ -762,6 +786,10 @@ module.exports = {
     "Întârziere actualizare",
 
     "Aplică modificările în previzualizare",
+
+    "Salvează ca…",
+    "Salvează",
+    "Salvează ca…",
   ],
 
   hu: [
@@ -871,6 +899,10 @@ module.exports = {
     "Frissítési késleltetés",
 
     "Módosítások alkalmazása az előnézeten",
+
+    "Mentés másként…",
+    "Mentés",
+    "Mentés másként…",
   ],
 
   bg: [
@@ -980,6 +1012,10 @@ module.exports = {
     "Забавяне на актуализацията",
 
     "Приложи промените към визуализацията",
+
+    "Запази като…",
+    "Запази",
+    "Запази като…",
   ],
 
   el: [
@@ -1089,5 +1125,9 @@ module.exports = {
     "Καθυστέρηση ενημέρωσης",
 
     "Εφαρμογή αλλαγών στην προεπισκόπηση",
+
+    "Αποθήκευση ως…",
+    "Αποθήκευση",
+    "Αποθήκευση ως…",
   ],
 };

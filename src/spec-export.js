@@ -187,6 +187,18 @@ function defaultFileName(suggestedName, format) {
   return `${stem}.${format === 'json' ? 'json' : 'yaml'}`;
 }
 
+function formatFromFileExtension(filePath) {
+  const extension =
+    typeof filePath === 'string' ? path.extname(filePath).toLowerCase() : '';
+  if (YAML_EXTENSIONS.has(extension)) {
+    return 'yaml';
+  }
+  if (extension === '.json') {
+    return 'json';
+  }
+  return null;
+}
+
 function ensureFileExtension(filePath, format) {
   const expected = format === 'json' ? 'json' : 'yaml';
   const extension = path.extname(filePath).toLowerCase();
@@ -206,6 +218,7 @@ module.exports = {
   defaultFileName,
   detectSpecificationFormat,
   ensureFileExtension,
+  formatFromFileExtension,
   isSupportedFormat,
   loadSpecificationFromUrl,
   loadTextFromUrl,

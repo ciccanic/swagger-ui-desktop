@@ -12,6 +12,7 @@
     btnOpenFile: document.getElementById('btn-open-file'),
     btnOpenUrl: document.getElementById('btn-open-url'),
     btnSave: document.getElementById('btn-save'),
+    btnSaveAs: document.getElementById('btn-save-as'),
     btnDemo: document.getElementById('btn-demo'),
     demoDropdown: document.getElementById('demo-dropdown'),
     btnReload: document.getElementById('btn-reload'),
@@ -27,10 +28,6 @@
     urlInput: document.getElementById('url-input'),
     urlError: document.getElementById('url-error'),
     urlCancel: document.getElementById('url-cancel'),
-    saveDialog: document.getElementById('save-dialog'),
-    saveForm: document.getElementById('save-form'),
-    saveFormat: document.getElementById('save-format'),
-    saveCancel: document.getElementById('save-cancel'),
     dropOverlay: document.getElementById('drop-overlay'),
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toast-message'),
@@ -129,8 +126,9 @@
     elements.toast.hidden = true;
   }
 
-  function showToast(message, duration = 7000) {
+  function showToast(message, duration = 7000, kind = 'warning') {
     hideToast();
+    elements.toast.dataset.kind = kind === 'success' ? 'success' : 'warning';
     elements.toastMessage.textContent = message;
     elements.toast.hidden = false;
     if (duration > 0) {
@@ -716,7 +714,6 @@
     }
 
     closeUrlDialog();
-    closeSaveDialog();
 
     const renderToken = state.renderToken + 1;
     state.renderToken = renderToken;
@@ -987,43 +984,32 @@
     }
   }
 
-  function openSaveDialog() {
-    if (!state.currentSpec) {
-      showToast(t('toast.invalidSpec'));
-      return;
-    }
-    const name = state.currentSpec.name || '';
-    elements.saveFormat.value =
-      state.currentFormat || (/\.json$/i.test(name) ? 'json' : 'yaml');
-    if (!elements.saveDialog.open) {
-      elements.saveDialog.showModal();
-    }
-  }
-
-  function closeSaveDialog() {
-    if (elements.saveDialog.open) {
-      elements.saveDialog.close();
-    }
-  }
-
-  async function handleSaveSubmit(event) {
-    event.preventDefault();
+  async function saveCurrentSpecification(options = {}) {
     if (!api || !state.currentSpec) {
       showToast(t('toast.invalidSpec'));
       return;
     }
 
-    const format = elements.saveFormat.value === 'json' ? 'json' : 'yaml';
     const spec = state.currentSpec;
     const content = state.editor ? state.editor.getValue() : '';
-    closeSaveDialog();
+    const overwriteOriginal =
+      !options.saveAs &&
+      spec.kind === 'file' &&
+      typeof spec.saveToken === 'string' &&
+      spec.saveToken.length > 0;
+    const mode = overwriteOriginal ? 'save' : 'saveAs';
     elements.btnSave.disabled = true;
+    if (elements.btnSaveAs) {
+      elements.btnSaveAs.disabled = true;
+    }
 
     try {
       const result = await api.saveSpec({
         content,
         suggestedName: spec.name,
-        format,
+        format: state.currentFormat,
+        mode,
+        saveToken: overwriteOriginal ? spec.saveToken : undefined,
       });
       if (!result || !result.ok) {
         showToast(
@@ -1034,12 +1020,27 @@
         return;
       }
       if (!result.canceled && result.filePath) {
-        showToast(t('toast.saveSuccess', { path: result.filePath }), 9000);
+        if (mode === 'saveAs' && result.saveToken) {
+          state.currentSpec = {
+            ...spec,
+            kind: 'file',
+            name: result.fileName || spec.name,
+            tooltip: result.filePath,
+            filePath: result.filePath,
+            saveToken: result.saveToken,
+          };
+          updateSpecIndicator(state.currentSpec);
+          persistEditorContent(content, state.currentFormat);
+        }
+        showToast(t('toast.saveSuccess', { path: result.filePath }), 2000, 'success');
       }
     } catch (error) {
       showToast(t('toast.saveFailed', { error: errorMessage(error) }));
     } finally {
       elements.btnSave.disabled = false;
+      if (elements.btnSaveAs) {
+        elements.btnSaveAs.disabled = false;
+      }
     }
   }
 
@@ -1165,7 +1166,14 @@
       void openLocalFile();
     });
     elements.btnOpenUrl.addEventListener('click', openUrlDialog);
-    elements.btnSave.addEventListener('click', openSaveDialog);
+    elements.btnSave.addEventListener('click', () => {
+      void saveCurrentSpecification();
+    });
+    if (elements.btnSaveAs) {
+      elements.btnSaveAs.addEventListener('click', () => {
+        void saveCurrentSpecification({ saveAs: true });
+      });
+    }
     elements.btnDemo.addEventListener('click', toggleDemoMenu);
     elements.btnReload.addEventListener('click', reloadCurrentSpec);
 
@@ -1235,16 +1243,6 @@
       }
     });
 
-    elements.saveForm.addEventListener('submit', (event) => {
-      void handleSaveSubmit(event);
-    });
-    elements.saveCancel.addEventListener('click', closeSaveDialog);
-    elements.saveDialog.addEventListener('click', (event) => {
-      if (event.target === elements.saveDialog) {
-        closeSaveDialog();
-      }
-    });
-
     elements.toastClose.addEventListener('click', hideToast);
 
     bindDragAndDrop();
@@ -1264,6 +1262,10 @@
     api.onMenuAction((action) => {
       if (action === 'open-url') {
         openUrlDialog();
+      } else if (action === 'save') {
+        void saveCurrentSpecification();
+      } else if (action === 'save-as') {
+        void saveCurrentSpecification({ saveAs: true });
       } else if (action === 'reload') {
         reloadCurrentSpec();
       } else if (action === 'sample') {

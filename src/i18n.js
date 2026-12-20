@@ -101,6 +101,9 @@ const KEYS = Object.freeze([
   'settings.liveUpdates',
   'settings.updateDelay',
   'editor.applyChanges',
+  'toolbar.saveAs',
+  'menu.save',
+  'menu.saveAs',
 ]);
 
 const LOCALES = Object.assign(
