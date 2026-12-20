@@ -7,6 +7,8 @@ The application is named **Swagger UI Desktop**; Swagger UI is provided by the
 npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
 (version `5.36.0` in `package.json`, updateable with `npm update swagger-ui-dist`).
 
+![screenshot.png](screenshot.png)
+
 ## Features
 
 - Local Swagger UI served by a small HTTP server bound only to `127.0.0.1`,
