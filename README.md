@@ -192,9 +192,17 @@ sudo snap remove swagger-ui-desktop
   application menu under **Settings → Editor position** (left, right, top or
   bottom); drag the separator to resize it (or use the arrow keys when the
   separator is focused). The editor panel can be shown or hidden from
-  **View → Show/Hide editor** (`Ctrl+E`). When the loaded file is JSON, the
-  editor header shows **Format** (pretty-print) and **Minify** (remove
-  whitespace) buttons. In the Swagger UI operation headers,
+  **View → Show/Hide editor** (`Ctrl+E`), **View → Find...** (`Ctrl+F`) and
+  **View → Replace...** (`Ctrl+H`). The search and replace shortcuts work
+  globally: they show the editor if hidden and focus the search field. When the
+  loaded file is JSON, the editor header shows **Format** (pretty-print) and
+  **Minify** (remove whitespace) buttons. The text search bar supports
+  case-insensitive, case-sensitive and regular expression searches, with
+  next/previous navigation (`Enter` / `Shift+Enter`) and highlighted matches.
+  The replace field lets you replace one match or all matches, and in regular
+  expression mode the replacement supports capture groups (`$1`, `$2`, `$&`,
+  named groups).
+  In the Swagger UI operation headers,
   hovering reveals a **Jump to definition** button next to **Copy path**: it
   scrolls the editor to that operation (matching `operationId`, or falling back
   to the HTTP method and path) and is hidden while the editor panel is hidden.

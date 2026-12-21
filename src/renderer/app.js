@@ -23,6 +23,18 @@
     editorFormat: document.getElementById('editor-format'),
     btnJsonFormat: document.getElementById('btn-json-format'),
     btnJsonMinify: document.getElementById('btn-json-minify'),
+    editorSearch: document.getElementById('editor-search'),
+    editorSearchInput: document.getElementById('editor-search-input'),
+    editorSearchReplaceRow: document.getElementById('editor-search-replace-row'),
+    editorSearchReplace: document.getElementById('editor-search-replace'),
+    editorSearchReplaceOne: document.getElementById('editor-search-replace-one'),
+    editorSearchReplaceAll: document.getElementById('editor-search-replace-all'),
+    editorSearchStatus: document.getElementById('editor-search-status'),
+    editorSearchCase: document.getElementById('editor-search-case'),
+    editorSearchRegex: document.getElementById('editor-search-regex'),
+    editorSearchPrev: document.getElementById('editor-search-prev'),
+    editorSearchNext: document.getElementById('editor-search-next'),
+    editorSearchClose: document.getElementById('editor-search-close'),
     editorStatus: document.getElementById('editor-status'),
     editorStatusText: document.getElementById('editor-status-text'),
     urlDialog: document.getElementById('url-dialog'),
@@ -58,6 +70,11 @@
     unsavedChanges: false,
     editorVisible: true,
     jumpHighlightLine: null,
+    searchMatches: [],
+    searchIndex: -1,
+    searchMarks: [],
+    searchPattern: null,
+    searchTimer: null,
     settings: {
       editorPosition: 'left',
       liveUpdateEnabled: true,
@@ -75,6 +92,8 @@
   const LAST_FILE_PATH_KEY = 'swaggerDesktop.lastFilePath';
   const EDITOR_WIDTH_KEY = 'swaggerDesktop.editorWidth';
   const EDITOR_HEIGHT_KEY = 'swaggerDesktop.editorHeight';
+  const MAX_SEARCH_MATCHES = 1000;
+  const SEARCH_DEBOUNCE_MS = 250;
 
   const KIND_LABELS = {
     demo: 'DEMO',
@@ -321,6 +340,374 @@
     state.editor.focus();
   }
 
+  function cancelSearchTimer() {
+    if (state.searchTimer !== null) {
+      window.clearTimeout(state.searchTimer);
+      state.searchTimer = null;
+    }
+  }
+
+  function scheduleSearch(options = {}) {
+    cancelSearchTimer();
+    state.searchTimer = window.setTimeout(() => {
+      state.searchTimer = null;
+      updateSearch(options);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  function clearSearchMarks() {
+    for (const mark of state.searchMarks) {
+      try {
+        mark.clear();
+      } catch {
+        // The editor document may already have been replaced.
+      }
+    }
+    state.searchMarks = [];
+  }
+
+  function invalidateSearchResults() {
+    cancelSearchTimer();
+    clearSearchMarks();
+    state.searchMatches = [];
+    state.searchIndex = -1;
+    state.searchPattern = null;
+    if (elements.editorSearchStatus && elements.editorSearch && !elements.editorSearch.hidden) {
+      elements.editorSearchStatus.textContent = '';
+      elements.editorSearchStatus.dataset.state = '';
+    }
+  }
+
+  function setSearchStatus(text, status = '') {
+    if (!elements.editorSearchStatus) {
+      return;
+    }
+    elements.editorSearchStatus.textContent = text;
+    elements.editorSearchStatus.dataset.state = status;
+  }
+
+  function updateSearchResultStatus() {
+    const total = state.searchMatches.length;
+    if (total === 0 || state.searchIndex < 0) {
+      return;
+    }
+    setSearchStatus(
+      t('search.results', {
+        current: state.searchIndex + 1,
+        total,
+      }),
+      'found',
+    );
+  }
+
+  function selectSearchMatch(index) {
+    if (!state.editor || state.searchMatches.length === 0) {
+      return;
+    }
+    const total = state.searchMatches.length;
+    const wrapped = ((index % total) + total) % total;
+    state.searchIndex = wrapped;
+    const match = state.searchMatches[wrapped];
+    const from = state.editor.posFromIndex(match.from);
+    const to = state.editor.posFromIndex(match.to);
+    state.editor.setSelection(from, to);
+    state.editor.scrollIntoView({ from, to }, 80);
+    updateSearchResultStatus();
+  }
+
+  function updateSearch(options = {}) {
+    if (!state.editor || !elements.editorSearchInput) {
+      return;
+    }
+    clearSearchMarks();
+    state.searchMatches = [];
+    state.searchIndex = -1;
+    state.searchPattern = null;
+
+    const query = elements.editorSearchInput.value;
+    if (!query) {
+      setSearchStatus('');
+      return;
+    }
+
+    const caseSensitive = Boolean(elements.editorSearchCase && elements.editorSearchCase.checked);
+    const regexMode = Boolean(elements.editorSearchRegex && elements.editorSearchRegex.checked);
+    const pattern = regexMode
+      ? query
+      : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const flags = `m${caseSensitive ? '' : 'i'}`;
+    let expression;
+    try {
+      expression = new RegExp(pattern, `g${flags}`);
+    } catch {
+      setSearchStatus(t('search.invalidRegex'), 'error');
+      return;
+    }
+    state.searchPattern = { pattern, flags, regexMode };
+
+    const content = state.editor.getValue();
+    let found = expression.exec(content);
+    while (found !== null) {
+      if (found[0].length === 0) {
+        expression.lastIndex += 1;
+        if (expression.lastIndex > content.length) {
+          break;
+        }
+      } else {
+        state.searchMatches.push({
+          from: found.index,
+          to: found.index + found[0].length,
+        });
+        if (state.searchMatches.length >= MAX_SEARCH_MATCHES) {
+          break;
+        }
+      }
+      found = expression.exec(content);
+    }
+
+    if (state.searchMatches.length === 0) {
+      setSearchStatus(t('search.noResults'), 'empty');
+      return;
+    }
+
+    for (const match of state.searchMatches) {
+      const from = state.editor.posFromIndex(match.from);
+      const to = state.editor.posFromIndex(match.to);
+      state.searchMarks.push(
+        state.editor.markText(from, to, { className: 'search-match' }),
+      );
+    }
+
+    let initialIndex = 0;
+    if (
+      !options.resetIndex &&
+      Number.isInteger(state.searchIndex) &&
+      state.searchIndex >= 0 &&
+      state.searchIndex < state.searchMatches.length
+    ) {
+      initialIndex = state.searchIndex;
+    } else {
+      const cursorIndex = state.editor.indexFromPos(state.editor.getCursor('from'));
+      const nextIndex = state.searchMatches.findIndex((match) => match.from >= cursorIndex);
+      initialIndex = nextIndex >= 0 ? nextIndex : 0;
+    }
+    selectSearchMatch(initialIndex);
+  }
+
+  function findSearchMatch(direction) {
+    if (!elements.editorSearchInput || !elements.editorSearchInput.value) {
+      return;
+    }
+    if (state.searchTimer !== null) {
+      cancelSearchTimer();
+      updateSearch({ resetIndex: true });
+      return;
+    }
+    if (state.searchMatches.length === 0) {
+      updateSearch({ resetIndex: false });
+      return;
+    }
+    selectSearchMatch(state.searchIndex + direction);
+  }
+
+  function expandReplacementText(replacement, match, content) {
+    return replacement.replace(/\$(\$|&|`|'|\d{1,2}|<[^>]+>)/g, (token, code) => {
+      if (code === '$') {
+        return '$';
+      }
+      if (code === '&') {
+        return match[0];
+      }
+      if (code === '`') {
+        return content.slice(0, match.index);
+      }
+      if (code === "'") {
+        return content.slice(match.index + match[0].length);
+      }
+      if (code.startsWith('<')) {
+        const name = code.slice(1, -1);
+        if (match.groups && Object.prototype.hasOwnProperty.call(match.groups, name)) {
+          return match.groups[name] === undefined ? '' : match.groups[name];
+        }
+        return token;
+      }
+      if (code.length === 2) {
+        const twoDigits = Number(code);
+        if (twoDigits > 0 && twoDigits < match.length) {
+          return match[twoDigits] === undefined ? '' : match[twoDigits];
+        }
+      }
+      const oneDigit = Number(code[0]);
+      if (oneDigit > 0 && oneDigit < match.length) {
+        const value = match[oneDigit] === undefined ? '' : match[oneDigit];
+        return value + code.slice(1);
+      }
+      return token;
+    });
+  }
+
+  function computeSearchReplacement(matchInfo, replaceText, content) {
+    const searchPattern = state.searchPattern;
+    if (!searchPattern) {
+      return null;
+    }
+    if (!searchPattern.regexMode) {
+      return replaceText;
+    }
+    let expression;
+    try {
+      expression = new RegExp(searchPattern.pattern, `${searchPattern.flags}y`);
+    } catch {
+      return null;
+    }
+    expression.lastIndex = matchInfo.from;
+    const match = expression.exec(content);
+    if (!match) {
+      return null;
+    }
+    return expandReplacementText(replaceText, match, content);
+  }
+
+  function replaceSearchMatch(replaceAll) {
+    if (state.searchTimer !== null) {
+      cancelSearchTimer();
+      updateSearch({ resetIndex: true });
+    }
+    if (
+      !state.editor ||
+      !state.searchPattern ||
+      state.searchMatches.length === 0 ||
+      state.searchIndex < 0
+    ) {
+      return;
+    }
+    const replaceText = elements.editorSearchReplace ? elements.editorSearchReplace.value : '';
+    const content = state.editor.getValue();
+    const matches = state.searchMatches.slice();
+
+    if (replaceAll) {
+      const edits = [];
+      for (const matchInfo of matches) {
+        const replacement = computeSearchReplacement(matchInfo, replaceText, content);
+        if (replacement !== null) {
+          edits.push({
+            from: matchInfo.from,
+            to: matchInfo.to,
+            text: replacement,
+          });
+        }
+      }
+      if (edits.length === 0) {
+        return;
+      }
+      state.editor.operation(() => {
+        for (let index = edits.length - 1; index >= 0; index -= 1) {
+          const edit = edits[index];
+          const from = state.editor.posFromIndex(edit.from);
+          const to = state.editor.posFromIndex(edit.to);
+          state.editor.replaceRange(edit.text, from, to);
+        }
+      });
+      updateSearch({ resetIndex: true });
+      return;
+    }
+
+    const matchInfo = matches[state.searchIndex];
+    const replacement = computeSearchReplacement(matchInfo, replaceText, content);
+    if (replacement === null) {
+      return;
+    }
+    const from = state.editor.posFromIndex(matchInfo.from);
+    const to = state.editor.posFromIndex(matchInfo.to);
+    state.editor.replaceRange(replacement, from, to);
+    state.editor.setCursor(state.editor.posFromIndex(matchInfo.from + replacement.length));
+    updateSearch({ resetIndex: true });
+  }
+
+  function openSearchDialog(options = {}) {
+    if (!state.editor || !elements.editorSearch || !elements.editorSearchInput) {
+      return;
+    }
+    const selected = state.editor.getSelection();
+    if (selected && !selected.includes('\n')) {
+      elements.editorSearchInput.value = selected;
+    }
+    if (elements.editorSearchReplaceRow) {
+      elements.editorSearchReplaceRow.hidden = !options.replace;
+    }
+    elements.editorSearch.hidden = false;
+    elements.editorSearchInput.focus();
+    elements.editorSearchInput.select();
+    cancelSearchTimer();
+    updateSearch({ resetIndex: true });
+  }
+
+  function closeSearchDialog(options = {}) {
+    if (!elements.editorSearch) {
+      return;
+    }
+    elements.editorSearch.hidden = true;
+    invalidateSearchResults();
+    if (options.restoreFocus && state.editor) {
+      state.editor.focus();
+    }
+  }
+
+  function focusSearchInput() {
+    if (!elements.editorSearchInput) {
+      return;
+    }
+    elements.editorSearchInput.focus();
+    elements.editorSearchInput.select();
+  }
+
+  function revealEditorForSearch() {
+    if (!state.editor) {
+      return false;
+    }
+    if (!state.editorVisible) {
+      setEditorVisibility(true);
+    }
+    return true;
+  }
+
+  function openFindDialog() {
+    if (!revealEditorForSearch()) {
+      return;
+    }
+    const dialogVisible = elements.editorSearch && !elements.editorSearch.hidden;
+    if (!dialogVisible) {
+      openSearchDialog();
+      return;
+    }
+    if (elements.editorSearchReplaceRow) {
+      elements.editorSearchReplaceRow.hidden = true;
+    }
+    focusSearchInput();
+  }
+
+  function openReplaceDialog() {
+    if (!revealEditorForSearch()) {
+      return;
+    }
+    const dialogVisible = elements.editorSearch && !elements.editorSearch.hidden;
+    if (!dialogVisible) {
+      openSearchDialog({ replace: true });
+      return;
+    }
+    if (elements.editorSearchReplaceRow) {
+      elements.editorSearchReplaceRow.hidden = false;
+    }
+    if (elements.editorSearchReplace && document.activeElement === elements.editorSearchReplace) {
+      elements.editorSearchReplace.select();
+    } else if (elements.editorSearchReplace && document.activeElement === elements.editorSearchInput) {
+      elements.editorSearchReplace.focus();
+    } else {
+      focusSearchInput();
+    }
+  }
+
   function readRememberedFilePath() {
     try {
       const value = window.localStorage.getItem(LAST_FILE_PATH_KEY);
@@ -381,6 +768,7 @@
     }
     const normalizedFormat = format === 'json' ? 'json' : 'yaml';
     clearJumpHighlight();
+    closeSearchDialog();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
     state.lastAppliedContent = content;
@@ -514,6 +902,7 @@
       return;
     }
     clearJumpHighlight();
+    invalidateSearchResults();
     reportUnsavedChanges();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
@@ -697,6 +1086,9 @@
 
   function setEditorVisibility(visible) {
     state.editorVisible = Boolean(visible);
+    if (!state.editorVisible) {
+      closeSearchDialog();
+    }
     document.body.classList.toggle('editor-hidden', !state.editorVisible);
     if (elements.editorPanel) {
       elements.editorPanel.hidden = !state.editorVisible;
@@ -1344,6 +1736,24 @@
     initEditor();
     initEditorResizer();
 
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
+          return;
+        }
+        const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+        if (key === 'f') {
+          event.preventDefault();
+          openFindDialog();
+        } else if (key === 'h') {
+          event.preventDefault();
+          openReplaceDialog();
+        }
+      },
+      true,
+    );
+
     elements.editorStatus.addEventListener('click', () => {
       if (elements.editorStatus.dataset.state !== 'modified') {
         return;
@@ -1358,6 +1768,66 @@
     if (elements.btnJsonMinify) {
       elements.btnJsonMinify.addEventListener('click', () => {
         transformJsonEditorContent('minify');
+      });
+    }
+    if (elements.editorSearchInput) {
+      elements.editorSearchInput.addEventListener('input', () => {
+        scheduleSearch({ resetIndex: true });
+      });
+      elements.editorSearchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          findSearchMatch(event.shiftKey ? -1 : 1);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeSearchDialog({ restoreFocus: true });
+        }
+      });
+    }
+    if (elements.editorSearchReplace) {
+      elements.editorSearchReplace.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          replaceSearchMatch(event.shiftKey);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeSearchDialog({ restoreFocus: true });
+        }
+      });
+    }
+    if (elements.editorSearchReplaceOne) {
+      elements.editorSearchReplaceOne.addEventListener('click', () => {
+        replaceSearchMatch(false);
+      });
+    }
+    if (elements.editorSearchReplaceAll) {
+      elements.editorSearchReplaceAll.addEventListener('click', () => {
+        replaceSearchMatch(true);
+      });
+    }
+    if (elements.editorSearchCase) {
+      elements.editorSearchCase.addEventListener('change', () => {
+        scheduleSearch({ resetIndex: true });
+      });
+    }
+    if (elements.editorSearchRegex) {
+      elements.editorSearchRegex.addEventListener('change', () => {
+        scheduleSearch({ resetIndex: true });
+      });
+    }
+    if (elements.editorSearchPrev) {
+      elements.editorSearchPrev.addEventListener('click', () => {
+        findSearchMatch(-1);
+      });
+    }
+    if (elements.editorSearchNext) {
+      elements.editorSearchNext.addEventListener('click', () => {
+        findSearchMatch(1);
+      });
+    }
+    if (elements.editorSearchClose) {
+      elements.editorSearchClose.addEventListener('click', () => {
+        closeSearchDialog({ restoreFocus: true });
       });
     }
 
@@ -1467,6 +1937,10 @@
         void saveCurrentSpecification({ saveAs: true });
       } else if (action === 'toggle-editor') {
         toggleEditorVisibility();
+      } else if (action === 'find') {
+        openFindDialog();
+      } else if (action === 'replace') {
+        openReplaceDialog();
       } else if (action === 'reload') {
         reloadCurrentSpec();
       } else if (action === 'sample') {

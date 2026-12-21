@@ -259,6 +259,124 @@
             <span id="editor-status-text" data-i18n="editor.status.loading">Loading text…</span>
           </button>
         </div>
+        <div class="editor-search" id="editor-search" role="search" hidden>
+          <div class="editor-search-row">
+            <input
+              type="text"
+              class="editor-search-input"
+              id="editor-search-input"
+              placeholder="Find in editor"
+              aria-label="Find in editor"
+              data-i18n-placeholder="search.placeholder"
+              data-i18n-aria-label="search.placeholder"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="editor-search-status" id="editor-search-status" aria-live="polite"></span>
+            <button
+              type="button"
+              class="editor-search-btn"
+              id="editor-search-prev"
+              title="Previous match"
+              aria-label="Previous match"
+              data-i18n-title="search.previous"
+              data-i18n-aria-label="search.previous"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M10 15.5v-11m0 0L5.5 9M10 4.5 14.5 9"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="editor-search-btn"
+              id="editor-search-next"
+              title="Next match"
+              aria-label="Next match"
+              data-i18n-title="search.next"
+              data-i18n-aria-label="search.next"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M10 4.5v11m0 0L5.5 11M10 15.5 14.5 11"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="editor-search-btn"
+              id="editor-search-close"
+              title="Close search"
+              aria-label="Close search"
+              data-i18n-title="search.close"
+              data-i18n-aria-label="search.close"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="m5.5 5.5 9 9m0-9-9 9"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="editor-search-row" id="editor-search-replace-row" hidden>
+            <input
+              type="text"
+              class="editor-search-input"
+              id="editor-search-replace"
+              placeholder="Replace with"
+              aria-label="Replace with"
+              data-i18n-placeholder="search.replacePlaceholder"
+              data-i18n-aria-label="search.replacePlaceholder"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button
+              type="button"
+              class="editor-search-action"
+              id="editor-search-replace-one"
+              data-i18n="search.replace"
+              data-i18n-title="search.replace"
+              title="Replace"
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              class="editor-search-action"
+              id="editor-search-replace-all"
+              data-i18n="search.replaceAll"
+              data-i18n-title="search.replaceAll"
+              title="Replace all"
+            >
+              Replace all
+            </button>
+          </div>
+          <div class="editor-search-options">
+            <label>
+              <input type="checkbox" id="editor-search-case" />
+              <span data-i18n="search.caseSensitive">Case sensitive</span>
+            </label>
+            <label>
+              <input type="checkbox" id="editor-search-regex" />
+              <span data-i18n="search.regex">Regular expression</span>
+            </label>
+          </div>
+        </div>
         <div
           class="editor-host"
           id="editor-host"

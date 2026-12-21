@@ -113,6 +113,20 @@ const KEYS = Object.freeze([
   'toast.definitionNotFound',
   'editor.format',
   'editor.minify',
+  'search.placeholder',
+  'search.caseSensitive',
+  'search.regex',
+  'search.previous',
+  'search.next',
+  'search.close',
+  'search.noResults',
+  'search.results',
+  'search.invalidRegex',
+  'search.replacePlaceholder',
+  'search.replace',
+  'search.replaceAll',
+  'menu.find',
+  'menu.replace',
 ]);
 
 const LOCALES = Object.assign(

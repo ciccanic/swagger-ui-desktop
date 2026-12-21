@@ -553,6 +553,17 @@ function buildApplicationMenu() {
         },
         { type: 'separator' },
         {
+          label: tr('menu.find'),
+          accelerator: 'CmdOrCtrl+F',
+          click: () => sendMenuAction('find'),
+        },
+        {
+          label: tr('menu.replace'),
+          accelerator: 'CmdOrCtrl+H',
+          click: () => sendMenuAction('replace'),
+        },
+        { type: 'separator' },
+        {
           label: tr('menu.devtools'),
           accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
           click: () => {
