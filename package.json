@@ -22,11 +22,11 @@
     "start": "electron .",
     "dev": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "node scripts/clean-dist.js all && electron-builder --linux",
-    "dist-deb": "node scripts/clean-dist.js deb && electron-builder --linux deb",
-    "dist-rpm": "node scripts/clean-dist.js rpm && electron-builder --linux rpm",
-    "dist-appimage": "node scripts/clean-dist.js appimage && electron-builder --linux AppImage",
-    "dist-snap": "node scripts/clean-dist.js snap && electron-builder --linux snap",
+    "dist": "node scripts/clean-dist.js all && electron-builder --linux --publish never",
+    "dist-deb": "node scripts/clean-dist.js deb && electron-builder --linux deb --publish never",
+    "dist-rpm": "node scripts/clean-dist.js rpm && electron-builder --linux rpm --publish never",
+    "dist-appimage": "node scripts/clean-dist.js appimage && electron-builder --linux AppImage --publish never",
+    "dist-snap": "node scripts/clean-dist.js snap && electron-builder --linux snap --publish never",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
