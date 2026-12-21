@@ -299,4 +299,4 @@ Application code: **GNU General Public License v3.0** (see `LICENSE`). Swagger U
 
 ## Credits
 
-Created with the help of _DeepSeek 4.1-Flash 1214_.
+Created by _Claudio Ciccani_ with the help of _DeepSeek 4.1-Flash 1214_.
