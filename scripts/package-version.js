@@ -35,18 +35,44 @@ function readShortCommitId(rootDir = PROJECT_ROOT, execFileSyncImpl = execFileSy
   return commitId;
 }
 
+function readCommitIdFromEnvironment(env = process.env) {
+  const value = env.PACKAGE_COMMIT || env.GITHUB_SHA || env.CI_COMMIT_SHA;
+  if (typeof value !== 'string') {
+    return '';
+  }
+  const commitId = value.trim().slice(0, 7);
+  return commitId;
+}
+
+function resolveShortCommitId(rootDir, execFileSyncImpl, env = process.env) {
+  const environmentCommitId = readCommitIdFromEnvironment(env);
+  if (environmentCommitId) {
+    return environmentCommitId;
+  }
+  try {
+    return readShortCommitId(rootDir, execFileSyncImpl);
+  } catch {
+    console.warn(
+      '[version] Git metadata unavailable; using "nogit" as commit id. ' +
+        'Set PACKAGE_COMMIT to override it.',
+    );
+    return 'nogit';
+  }
+}
+
 function getPackageVersion(options = {}) {
   const rootDir = options.rootDir || PROJECT_ROOT;
   const swaggerUiVersion =
     options.swaggerUiVersion || readSwaggerUiVersion(rootDir);
   const commitId =
     options.commitId ||
-    readShortCommitId(rootDir, options.execFileSyncImpl);
+    resolveShortCommitId(rootDir, options.execFileSyncImpl, options.env || process.env);
   return `${swaggerUiVersion}-${commitId}`;
 }
 
 module.exports = {
   getPackageVersion,
+  readCommitIdFromEnvironment,
   readShortCommitId,
   readSwaggerUiVersion,
 };

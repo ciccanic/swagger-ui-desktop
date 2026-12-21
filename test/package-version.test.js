@@ -24,16 +24,29 @@ test('getPackageVersion usa i valori effettivi del progetto', () => {
   assert.equal(getPackageVersion(), `${swaggerVersion}-${commitId}`);
 });
 
-test('getPackageVersion fallisce se il commit non è determinabile', () => {
-  assert.throws(
-    () =>
-      getPackageVersion({
-        swaggerUiVersion: '5.36.0',
-        commitId: readShortCommitId(undefined, () => {
-          throw new Error('git not available');
-        }),
-      }),
-    /latest git commit id/,
+test('getPackageVersion usa PACKAGE_COMMIT quando git non è disponibile', () => {
+  assert.equal(
+    getPackageVersion({
+      swaggerUiVersion: '5.36.0',
+      execFileSyncImpl: () => {
+        throw new Error('git not available');
+      },
+      env: { PACKAGE_COMMIT: 'abcdef1' },
+    }),
+    '5.36.0-abcdef1',
+  );
+});
+
+test('getPackageVersion usa nogit come fallback senza git', () => {
+  assert.equal(
+    getPackageVersion({
+      swaggerUiVersion: '5.36.0',
+      execFileSyncImpl: () => {
+        throw new Error('git not available');
+      },
+      env: {},
+    }),
+    '5.36.0-nogit',
   );
 });
 
