@@ -111,6 +111,8 @@ const KEYS = Object.freeze([
   'menu.toggleEditor',
   'editor.jumpToDefinition',
   'toast.definitionNotFound',
+  'editor.format',
+  'editor.minify',
 ]);
 
 const LOCALES = Object.assign(

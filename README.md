@@ -192,7 +192,9 @@ sudo snap remove swagger-ui-desktop
   application menu under **Settings → Editor position** (left, right, top or
   bottom); drag the separator to resize it (or use the arrow keys when the
   separator is focused). The editor panel can be shown or hidden from
-  **View → Show/Hide editor** (`Ctrl+E`). In the Swagger UI operation headers,
+  **View → Show/Hide editor** (`Ctrl+E`). When the loaded file is JSON, the
+  editor header shows **Format** (pretty-print) and **Minify** (remove
+  whitespace) buttons. In the Swagger UI operation headers,
   hovering reveals a **Jump to definition** button next to **Copy path**: it
   scrolls the editor to that operation (matching `operationId`, or falling back
   to the HTTP method and path) and is hidden while the editor panel is hidden.

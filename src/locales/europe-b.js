@@ -119,6 +119,8 @@ module.exports = {
     "Visa/dölj redigerare",
     "Gå till definition",
     "Definitionen hittades inte i redigeraren.",
+    "Formatera",
+    "Minifiera",
   ],
 
   da: [
@@ -239,6 +241,8 @@ module.exports = {
     "Vis/skjul editor",
     "Gå til definition",
     "Definitionen blev ikke fundet i editoren.",
+    "Formatér",
+    "Minificér",
   ],
 
   nb: [
@@ -359,6 +363,8 @@ module.exports = {
     "Vis/skjul editor",
     "Gå til definisjon",
     "Definisjonen ble ikke funnet i editoren.",
+    "Formater",
+    "Minifiser",
   ],
 
   fi: [
@@ -479,6 +485,8 @@ module.exports = {
     "Näytä/piilota editori",
     "Siirry määritelmään",
     "Määritelmää ei löytynyt editorista.",
+    "Muotoile",
+    "Pienennä",
   ],
 
   pl: [
@@ -599,6 +607,8 @@ module.exports = {
     "Pokaż/ukryj edytor",
     "Przejdź do definicji",
     "Nie znaleziono definicji w edytorze.",
+    "Formatuj",
+    "Zminifikuj",
   ],
 
   cs: [
@@ -719,6 +729,8 @@ module.exports = {
     "Zobrazit/skrýt editor",
     "Přejít na definici",
     "Definice nebyla v editoru nalezena.",
+    "Formátovat",
+    "Zminifikovat",
   ],
 
   ro: [
@@ -839,6 +851,8 @@ module.exports = {
     "Afișează/ascunde editorul",
     "Sari la definiție",
     "Definiția nu a fost găsită în editor.",
+    "Formatează",
+    "Minifică",
   ],
 
   hu: [
@@ -959,6 +973,8 @@ module.exports = {
     "Szerkesztő megjelenítése/elrejtése",
     "Ugrás a definícióhoz",
     "A definíció nem található a szerkesztőben.",
+    "Formázás",
+    "Tömörítés",
   ],
 
   bg: [
@@ -1079,6 +1095,8 @@ module.exports = {
     "Показване/скриване на редактора",
     "Към дефиницията",
     "Дефиницията не е намерена в редактора.",
+    "Форматиране",
+    "Минифициране",
   ],
 
   el: [
@@ -1199,5 +1217,7 @@ module.exports = {
     "Εμφάνιση/απόκρυψη επεξεργαστή",
     "Μετάβαση στον ορισμό",
     "Ο ορισμός δεν βρέθηκε στον επεξεργαστή.",
+    "Μορφοποίηση",
+    "Ελαχιστοποίηση",
   ],
 };

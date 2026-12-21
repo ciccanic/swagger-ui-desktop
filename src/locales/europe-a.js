@@ -119,6 +119,8 @@ module.exports = {
     "Show/Hide editor",
     "Jump to definition",
     "Definition not found in the editor.",
+    "Format",
+    "Minify",
   ],
 
   it: [
@@ -239,6 +241,8 @@ module.exports = {
     "Mostra/Nascondi editor",
     "Salta alla definizione",
     "Definizione non trovata nell’editor.",
+    "Formatta",
+    "Comprimi",
   ],
 
   es: [
@@ -359,6 +363,8 @@ module.exports = {
     "Mostrar/ocultar editor",
     "Ir a la definición",
     "No se encontró la definición en el editor.",
+    "Formatear",
+    "Minimizar",
   ],
 
   fr: [
@@ -479,6 +485,8 @@ module.exports = {
     "Afficher/masquer l’éditeur",
     "Aller à la définition",
     "Définition introuvable dans l’éditeur.",
+    "Formater",
+    "Minifier",
   ],
 
   de: [
@@ -599,6 +607,8 @@ module.exports = {
     "Editor ein-/ausblenden",
     "Zur Definition springen",
     "Definition im Editor nicht gefunden.",
+    "Formatieren",
+    "Minimieren",
   ],
 
   pt: [
@@ -719,6 +729,8 @@ module.exports = {
     "Mostrar/ocultar editor",
     "Ir para a definição",
     "Definição não encontrada no editor.",
+    "Formatar",
+    "Minimizar",
   ],
 
   'pt-BR': [
@@ -839,6 +851,8 @@ module.exports = {
     "Mostrar/ocultar editor",
     "Ir para a definição",
     "Definição não encontrada no editor.",
+    "Formatar",
+    "Minimizar",
   ],
 
   nl: [
@@ -959,5 +973,7 @@ module.exports = {
     "Editor tonen/verbergen",
     "Naar definitie springen",
     "Definitie niet gevonden in de editor.",
+    "Formatteren",
+    "Minificeren",
   ],
 };

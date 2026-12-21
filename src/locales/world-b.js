@@ -119,6 +119,8 @@ module.exports = {
     "显示/隐藏编辑器",
     "跳转到定义",
     "在编辑器中未找到定义。",
+    "格式化",
+    "压缩",
   ],
 
   'zh-TW': [
@@ -239,6 +241,8 @@ module.exports = {
     "顯示/隱藏編輯器",
     "跳轉至定義",
     "在編輯器中找不到定義。",
+    "格式化",
+    "壓縮",
   ],
 
   ja: [
@@ -359,6 +363,8 @@ module.exports = {
     "エディターの表示/非表示",
     "定義へ移動",
     "エディターに定義が見つかりません。",
+    "整形",
+    "圧縮",
   ],
 
   ko: [
@@ -479,6 +485,8 @@ module.exports = {
     "편집기 표시/숨기기",
     "정의로 이동",
     "편집기에서 정의를 찾을 수 없습니다.",
+    "서식 지정",
+    "축소",
   ],
 
   vi: [
@@ -599,6 +607,8 @@ module.exports = {
     "Hiện/ẩn trình soạn thảo",
     "Đi đến định nghĩa",
     "Không tìm thấy định nghĩa trong trình soạn thảo.",
+    "Định dạng",
+    "Thu gọn",
   ],
 
   th: [
@@ -719,6 +729,8 @@ module.exports = {
     "แสดง/ซ่อนตัวแก้ไข",
     "ไปที่คำนิยาม",
     "ไม่พบคำนิยามในตัวแก้ไข",
+    "จัดรูปแบบ",
+    "ย่อขนาด",
   ],
 
   id: [
@@ -839,5 +851,7 @@ module.exports = {
     "Tampilkan/sembunyikan editor",
     "Lompat ke definisi",
     "Definisi tidak ditemukan di editor.",
+    "Format",
+    "Perkecil",
   ],
 };

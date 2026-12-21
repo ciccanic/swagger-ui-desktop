@@ -21,6 +21,8 @@
     editorResizer: document.getElementById('editor-resizer'),
     editorHost: document.getElementById('editor-host'),
     editorFormat: document.getElementById('editor-format'),
+    btnJsonFormat: document.getElementById('btn-json-format'),
+    btnJsonMinify: document.getElementById('btn-json-minify'),
     editorStatus: document.getElementById('editor-status'),
     editorStatusText: document.getElementById('editor-status-text'),
     urlDialog: document.getElementById('url-dialog'),
@@ -283,7 +285,40 @@
     if (elements.editorFormat) {
       elements.editorFormat.textContent = normalized.toUpperCase();
     }
+    const isJson = normalized === 'json';
+    if (elements.btnJsonFormat) {
+      elements.btnJsonFormat.hidden = !isJson;
+    }
+    if (elements.btnJsonMinify) {
+      elements.btnJsonMinify.hidden = !isJson;
+    }
     state.currentFormat = normalized;
+  }
+
+  function transformJsonEditorContent(mode) {
+    if (!state.editor || state.currentFormat !== 'json') {
+      return;
+    }
+    const raw = state.editor.getValue();
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      showToast(t('editor.parseFailed', { error: errorMessage(error) }));
+      return;
+    }
+    const next =
+      mode === 'minify'
+        ? JSON.stringify(parsed)
+        : `${JSON.stringify(parsed, null, 2)}\n`;
+    if (next === raw) {
+      return;
+    }
+    clearJumpHighlight();
+    state.editor.setValue(next);
+    state.editor.setCursor(0, 0);
+    state.editor.scrollTo(0, 0);
+    state.editor.focus();
   }
 
   function readRememberedFilePath() {
@@ -1315,6 +1350,16 @@
       }
       applyEditorChangesManually();
     });
+    if (elements.btnJsonFormat) {
+      elements.btnJsonFormat.addEventListener('click', () => {
+        transformJsonEditorContent('format');
+      });
+    }
+    if (elements.btnJsonMinify) {
+      elements.btnJsonMinify.addEventListener('click', () => {
+        transformJsonEditorContent('minify');
+      });
+    }
 
     elements.btnOpenFile.addEventListener('click', () => {
       void openLocalFile();
