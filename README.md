@@ -38,7 +38,7 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
 - At startup, the last opened or saved local file is reopened when
   **Reopen last file at startup** is enabled; otherwise the default demo is
   loaded.
-- At startup, when **Check for updates at startup** is enabled, the app
+- At startup, when **Check for new versions** is enabled, the app
   asynchronously queries the latest GitHub release and shows an update icon in
   the toolbar if a package of the installed type and architecture has a
   different version. Clicking the icon opens the latest release page in the
@@ -217,7 +217,7 @@ sudo snap remove swagger-ui-desktop
 - From **Settings** you can also disable/enable **Live updates**, choose the
   **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s),
   toggle **Reopen last file at startup** (enabled by default) and toggle
-  **Check for updates at startup** (enabled by default). When live updates are
+  **Check for new versions** (enabled by default). When live updates are
   enabled, Swagger UI refreshes automatically after the configured delay; the
   header status shows `Modified`, `Up to date` or `Invalid specification`. When
   the status is `Modified`, clicking the status badge applies the editor

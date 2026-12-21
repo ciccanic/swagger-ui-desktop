@@ -135,7 +135,7 @@ module.exports = {
     "Ersätt alla",
     "Sök...",
     "Ersätt...",
-    "Sök efter uppdateringar vid start",
+    "Sök efter nya versioner",
     "Uppdatering tillgänglig: {version}",
   ],
 
@@ -273,7 +273,7 @@ module.exports = {
     "Erstat alle",
     "Søg...",
     "Erstat...",
-    "Søg efter opdateringer ved start",
+    "Søg efter nye versioner",
     "Opdatering tilgængelig: {version}",
   ],
 
@@ -411,7 +411,7 @@ module.exports = {
     "Erstatt alle",
     "Søk...",
     "Erstatt...",
-    "Se etter oppdateringer ved oppstart",
+    "Se etter nye versjoner",
     "Oppdatering tilgjengelig: {version}",
   ],
 
@@ -549,7 +549,7 @@ module.exports = {
     "Korvaa kaikki",
     "Hae...",
     "Korvaa...",
-    "Tarkista päivitykset käynnistyksessä",
+    "Tarkista uudet versiot",
     "Päivitys saatavilla: {version}",
   ],
 
@@ -687,7 +687,7 @@ module.exports = {
     "Zamień wszystko",
     "Znajdź...",
     "Zamień...",
-    "Sprawdzaj aktualizacje przy starcie",
+    "Sprawdzaj nowe wersje",
     "Dostępna aktualizacja: {version}",
   ],
 
@@ -825,7 +825,7 @@ module.exports = {
     "Nahradit vše",
     "Najít...",
     "Nahradit...",
-    "Při spuštění zkontrolovat aktualizace",
+    "Zkontrolovat nové verze",
     "K dispozici je aktualizace: {version}",
   ],
 
@@ -963,7 +963,7 @@ module.exports = {
     "Înlocuiește tot",
     "Găsește...",
     "Înlocuiește...",
-    "Verifică actualizările la pornire",
+    "Verifică versiuni noi",
     "Actualizare disponibilă: {version}",
   ],
 
@@ -1101,7 +1101,7 @@ module.exports = {
     "Összes cseréje",
     "Keresés...",
     "Csere...",
-    "Frissítések keresése indításkor",
+    "Új verziók keresése",
     "Frissítés elérhető: {version}",
   ],
 
@@ -1239,7 +1239,7 @@ module.exports = {
     "Заместване на всички",
     "Търсене...",
     "Заместване...",
-    "Проверка за актуализации при стартиране",
+    "Проверка за нови версии",
     "Налична е актуализация: {version}",
   ],
 
@@ -1377,7 +1377,7 @@ module.exports = {
     "Αντικατάσταση όλων",
     "Εύρεση...",
     "Αντικατάσταση...",
-    "Έλεγχος ενημερώσεων κατά την εκκίνηση",
+    "Έλεγχος για νέες εκδόσεις",
     "Διαθέσιμη ενημέρωση: {version}",
   ],
 };

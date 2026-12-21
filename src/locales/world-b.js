@@ -135,7 +135,7 @@ module.exports = {
     "全部替换",
     "查找...",
     "替换...",
-    "启动时检查更新",
+    "检查新版本",
     "有可用更新：{version}",
   ],
 
@@ -273,7 +273,7 @@ module.exports = {
     "全部取代",
     "尋找...",
     "取代...",
-    "啟動時檢查更新",
+    "檢查新版本",
     "有可用更新：{version}",
   ],
 
@@ -411,7 +411,7 @@ module.exports = {
     "すべて置換",
     "検索...",
     "置換...",
-    "起動時に更新を確認",
+    "新しいバージョンを確認",
     "更新が利用可能です: {version}",
   ],
 
@@ -549,7 +549,7 @@ module.exports = {
     "모두 바꾸기",
     "찾기...",
     "바꾸기...",
-    "시작 시 업데이트 확인",
+    "새 버전 확인",
     "업데이트 사용 가능: {version}",
   ],
 
@@ -687,7 +687,7 @@ module.exports = {
     "Thay thế tất cả",
     "Tìm...",
     "Thay thế...",
-    "Kiểm tra cập nhật khi khởi động",
+    "Kiểm tra phiên bản mới",
     "Có bản cập nhật: {version}",
   ],
 
@@ -825,7 +825,7 @@ module.exports = {
     "แทนที่ทั้งหมด",
     "ค้นหา...",
     "แทนที่...",
-    "ตรวจสอบการอัปเดตเมื่อเริ่มต้น",
+    "ตรวจสอบเวอร์ชันใหม่",
     "มีการอัปเดต: {version}",
   ],
 
@@ -963,7 +963,7 @@ module.exports = {
     "Ganti semua",
     "Cari...",
     "Ganti...",
-    "Periksa pembaruan saat mulai",
+    "Periksa versi baru",
     "Pembaruan tersedia: {version}",
   ],
 };
