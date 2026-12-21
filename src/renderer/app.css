@@ -211,6 +211,17 @@ body {
   padding: 8px;
 }
 
+.btn-update {
+  color: var(--accent-bright);
+  background: rgba(133, 234, 45, 0.14);
+  border-color: rgba(133, 234, 45, 0.38);
+}
+
+.btn-update:hover {
+  background: rgba(133, 234, 45, 0.24);
+  border-color: rgba(133, 234, 45, 0.6);
+}
+
 .demo-menu {
   position: relative;
 }

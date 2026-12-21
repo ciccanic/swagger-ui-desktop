@@ -16,6 +16,7 @@
     btnDemo: document.getElementById('btn-demo'),
     demoDropdown: document.getElementById('demo-dropdown'),
     btnReload: document.getElementById('btn-reload'),
+    btnUpdate: document.getElementById('btn-update'),
     mainContent: document.getElementById('main-content'),
     editorPanel: document.getElementById('editor-panel'),
     editorResizer: document.getElementById('editor-resizer'),
@@ -80,7 +81,9 @@
       liveUpdateEnabled: true,
       liveUpdateDelayMs: 1000,
       rememberLastFile: true,
+      checkUpdatesOnStartup: true,
     },
+    availableUpdate: null,
     applyEditorLayout: null,
   };
 
@@ -140,6 +143,28 @@
       element.title = label;
       element.setAttribute('aria-label', label);
     });
+    renderUpdateButton(state.availableUpdate);
+  }
+
+  function renderUpdateButton(update) {
+    const info =
+      update && typeof update === 'object' && typeof update.version === 'string'
+        ? update
+        : null;
+    state.availableUpdate = info;
+    if (!elements.btnUpdate) {
+      return;
+    }
+    if (!info) {
+      elements.btnUpdate.hidden = true;
+      elements.btnUpdate.title = '';
+      elements.btnUpdate.setAttribute('aria-label', '');
+      return;
+    }
+    const label = t('update.available', { version: info.version });
+    elements.btnUpdate.hidden = false;
+    elements.btnUpdate.title = label;
+    elements.btnUpdate.setAttribute('aria-label', label);
   }
 
   function errorMessage(error) {
@@ -214,7 +239,17 @@
       : 1000;
     const rememberLastFile =
       typeof input.rememberLastFile === 'boolean' ? input.rememberLastFile : true;
-    return { editorPosition, liveUpdateEnabled, liveUpdateDelayMs, rememberLastFile };
+    const checkUpdatesOnStartup =
+      typeof input.checkUpdatesOnStartup === 'boolean'
+        ? input.checkUpdatesOnStartup
+        : true;
+    return {
+      editorPosition,
+      liveUpdateEnabled,
+      liveUpdateDelayMs,
+      rememberLastFile,
+      checkUpdatesOnStartup,
+    };
   }
 
   function cancelLiveUpdate() {
@@ -1845,6 +1880,14 @@
     }
     elements.btnDemo.addEventListener('click', toggleDemoMenu);
     elements.btnReload.addEventListener('click', reloadCurrentSpec);
+    if (elements.btnUpdate) {
+      elements.btnUpdate.addEventListener('click', () => {
+        if (!api) {
+          return;
+        }
+        void api.openUpdateReleasePage();
+      });
+    }
 
     if (elements.demoDropdown) {
       elements.demoDropdown.addEventListener('click', (event) => {
@@ -1953,6 +1996,10 @@
     api.onSettingsChange((settings) => {
       applySettings(settings);
     });
+
+    api.onUpdateAvailable((update) => {
+      renderUpdateButton(update);
+    });
   }
 
   async function init() {
@@ -1973,6 +2020,9 @@
     try {
       const bootstrap = await api.getBootstrap();
       applyTranslations(bootstrap.locale, bootstrap.direction, bootstrap.translations);
+      if (bootstrap.update) {
+        renderUpdateButton(bootstrap.update);
+      }
       state.sampleSpec = bootstrap.sampleSpec;
       state.demoSpecs = Array.isArray(bootstrap.demoSpecs)
         ? bootstrap.demoSpecs

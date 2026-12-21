@@ -127,6 +127,8 @@ const KEYS = Object.freeze([
   'search.replaceAll',
   'menu.find',
   'menu.replace',
+  'settings.checkUpdatesOnStartup',
+  'update.available',
 ]);
 
 const LOCALES = Object.assign(

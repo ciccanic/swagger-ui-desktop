@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('swaggerDesktop', {
   prepareLiveSpec: (payload) => ipcRenderer.invoke('spec:prepare-live', payload),
   locateOperation: (payload) => ipcRenderer.invoke('spec:locate-operation', payload),
   saveSpec: (payload) => ipcRenderer.invoke('spec:save', payload),
+  openUpdateReleasePage: () => ipcRenderer.invoke('update:open-release'),
   setUnsavedChanges: (value) => ipcRenderer.send('editor:unsaved-changes', Boolean(value)),
   getPathForFile: (file) => {
     try {
@@ -41,5 +42,13 @@ contextBridge.exposeInMainWorld('swaggerDesktop', {
     const listener = (_event, settings) => callback(settings);
     ipcRenderer.on('settings:change', listener);
     return () => ipcRenderer.removeListener('settings:change', listener);
+  },
+  onUpdateAvailable: (callback) => {
+    if (typeof callback !== 'function') {
+      return () => {};
+    }
+    const listener = (_event, update) => callback(update);
+    ipcRenderer.on('update:available', listener);
+    return () => ipcRenderer.removeListener('update:available', listener);
   },
 });

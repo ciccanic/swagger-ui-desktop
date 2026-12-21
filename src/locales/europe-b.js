@@ -135,6 +135,8 @@ module.exports = {
     "Ersätt alla",
     "Sök...",
     "Ersätt...",
+    "Sök efter uppdateringar vid start",
+    "Uppdatering tillgänglig: {version}",
   ],
 
   da: [
@@ -271,6 +273,8 @@ module.exports = {
     "Erstat alle",
     "Søg...",
     "Erstat...",
+    "Søg efter opdateringer ved start",
+    "Opdatering tilgængelig: {version}",
   ],
 
   nb: [
@@ -407,6 +411,8 @@ module.exports = {
     "Erstatt alle",
     "Søk...",
     "Erstatt...",
+    "Se etter oppdateringer ved oppstart",
+    "Oppdatering tilgjengelig: {version}",
   ],
 
   fi: [
@@ -543,6 +549,8 @@ module.exports = {
     "Korvaa kaikki",
     "Hae...",
     "Korvaa...",
+    "Tarkista päivitykset käynnistyksessä",
+    "Päivitys saatavilla: {version}",
   ],
 
   pl: [
@@ -679,6 +687,8 @@ module.exports = {
     "Zamień wszystko",
     "Znajdź...",
     "Zamień...",
+    "Sprawdzaj aktualizacje przy starcie",
+    "Dostępna aktualizacja: {version}",
   ],
 
   cs: [
@@ -815,6 +825,8 @@ module.exports = {
     "Nahradit vše",
     "Najít...",
     "Nahradit...",
+    "Při spuštění zkontrolovat aktualizace",
+    "K dispozici je aktualizace: {version}",
   ],
 
   ro: [
@@ -951,6 +963,8 @@ module.exports = {
     "Înlocuiește tot",
     "Găsește...",
     "Înlocuiește...",
+    "Verifică actualizările la pornire",
+    "Actualizare disponibilă: {version}",
   ],
 
   hu: [
@@ -1087,6 +1101,8 @@ module.exports = {
     "Összes cseréje",
     "Keresés...",
     "Csere...",
+    "Frissítések keresése indításkor",
+    "Frissítés elérhető: {version}",
   ],
 
   bg: [
@@ -1223,6 +1239,8 @@ module.exports = {
     "Заместване на всички",
     "Търсене...",
     "Заместване...",
+    "Проверка за актуализации при стартиране",
+    "Налична е актуализация: {version}",
   ],
 
   el: [
@@ -1359,5 +1377,7 @@ module.exports = {
     "Αντικατάσταση όλων",
     "Εύρεση...",
     "Αντικατάσταση...",
+    "Έλεγχος ενημερώσεων κατά την εκκίνηση",
+    "Διαθέσιμη ενημέρωση: {version}",
   ],
 };

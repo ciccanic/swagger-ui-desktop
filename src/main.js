@@ -42,6 +42,10 @@ const {
   prepareLiveSpecification,
   serializeSpecification,
 } = require('./spec-export');
+const {
+  RELEASES_PAGE_URL,
+  getAvailableUpdate,
+} = require('./update-checker');
 
 const APP_NAME = 'Swagger UI Desktop';
 const APP_ID = 'com.swaggerui.desktop';
@@ -64,6 +68,7 @@ let appSettings = { ...DEFAULT_SETTINGS };
 let hasUnsavedChanges = false;
 let allowClose = false;
 let promptingClose = false;
+let availableUpdate = null;
 
 const localRoots = new Map();
 const saveTargets = new Map();
@@ -209,8 +214,41 @@ function buildSettingsMenu() {
         click: (menuItem) =>
           updateApplicationSettings({ rememberLastFile: Boolean(menuItem.checked) }),
       },
+      { type: 'separator' },
+      {
+        id: 'settings-check-updates',
+        label: tr('settings.checkUpdatesOnStartup'),
+        type: 'checkbox',
+        checked: appSettings.checkUpdatesOnStartup,
+        click: (menuItem) => {
+          const enabled = Boolean(menuItem.checked);
+          updateApplicationSettings({ checkUpdatesOnStartup: enabled });
+          if (!enabled) {
+            availableUpdate = null;
+            sendToRenderer('update:available', null);
+          }
+        },
+      },
     ],
   };
+}
+
+async function checkForUpdates() {
+  if (!appSettings.checkUpdatesOnStartup) {
+    return;
+  }
+  try {
+    const update = await getAvailableUpdate({
+      currentVersion: app.getVersion(),
+    });
+    if (!update) {
+      return;
+    }
+    availableUpdate = update;
+    sendToRenderer('update:available', update);
+  } catch (error) {
+    console.warn('[update] Unable to check for updates:', error);
+  }
 }
 
 function encodePathSegments(relativePath) {
@@ -609,6 +647,7 @@ function registerIpcHandlers() {
       direction: getDirection(appLocale),
       translations: getMessages(appLocale),
       settings: { ...appSettings },
+      update: availableUpdate,
       versions: {
         app: app.getVersion(),
         swaggerUi: swaggerUiVersion,
@@ -709,6 +748,18 @@ function registerIpcHandlers() {
       return;
     }
     hasUnsavedChanges = Boolean(value);
+  });
+
+  ipcMain.handle('update:open-release', async (event) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, error: tr('error.unauthorized') };
+    }
+    try {
+      await shell.openExternal(RELEASES_PAGE_URL);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: toUserMessage(error) };
+    }
   });
 
   ipcMain.handle('spec:save', async (event, payload) => {
@@ -969,6 +1020,7 @@ async function startApplication() {
   configureSessionPermissions();
   buildApplicationMenu();
   createMainWindow();
+  void checkForUpdates();
 }
 
 async function shutdownServer() {

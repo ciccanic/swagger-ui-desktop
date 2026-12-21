@@ -38,6 +38,11 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
 - At startup, the last opened or saved local file is reopened when
   **Reopen last file at startup** is enabled; otherwise the default demo is
   loaded.
+- At startup, when **Check for updates at startup** is enabled, the app
+  asynchronously queries the latest GitHub release and shows an update icon in
+  the toolbar if a package of the installed type and architecture has a
+  different version. Clicking the icon opens the latest release page in the
+  system browser.
 - Interface, menus and dialogs localized into 32 languages based on the system
   language, with no manual language selector and English fallback.
 - Specification reload (`Ctrl+R`), filtering, deep linking, request duration,
@@ -106,7 +111,7 @@ You can open a file directly at startup:
 npm start -- ./path/to/openapi.yaml
 ```
 
-Run the test suite (server, export, settings and translations):
+Run the test suite (server, export, settings, updates and translations):
 
 ```bash
 npm test
@@ -210,8 +215,9 @@ sudo snap remove swagger-ui-desktop
   scrolls the editor to that operation (matching `operationId`, or falling back
   to the HTTP method and path) and is hidden while the editor panel is hidden.
 - From **Settings** you can also disable/enable **Live updates**, choose the
-  **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s), and
-  toggle **Reopen last file at startup** (enabled by default). When live updates are
+  **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s),
+  toggle **Reopen last file at startup** (enabled by default) and toggle
+  **Check for updates at startup** (enabled by default). When live updates are
   enabled, Swagger UI refreshes automatically after the configured delay; the
   header status shows `Modified`, `Up to date` or `Invalid specification`. When
   the status is `Modified`, clicking the status badge applies the editor

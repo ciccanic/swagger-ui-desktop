@@ -135,6 +135,8 @@ module.exports = {
     "Replace all",
     "Find...",
     "Replace...",
+    "Check for updates at startup",
+    "Update available: {version}",
   ],
 
   it: [
@@ -271,6 +273,8 @@ module.exports = {
     "Sostituisci tutto",
     "Trova...",
     "Sostituisci...",
+    "Controlla aggiornamenti all'avvio",
+    "Aggiornamento disponibile: {version}",
   ],
 
   es: [
@@ -407,6 +411,8 @@ module.exports = {
     "Reemplazar todo",
     "Buscar...",
     "Reemplazar...",
+    "Buscar actualizaciones al inicio",
+    "Actualización disponible: {version}",
   ],
 
   fr: [
@@ -543,6 +549,8 @@ module.exports = {
     "Tout remplacer",
     "Rechercher...",
     "Remplacer...",
+    "Rechercher les mises à jour au démarrage",
+    "Mise à jour disponible : {version}",
   ],
 
   de: [
@@ -679,6 +687,8 @@ module.exports = {
     "Alle ersetzen",
     "Suchen...",
     "Ersetzen...",
+    "Beim Start nach Updates suchen",
+    "Update verfügbar: {version}",
   ],
 
   pt: [
@@ -815,6 +825,8 @@ module.exports = {
     "Substituir tudo",
     "Localizar...",
     "Substituir...",
+    "Verificar atualizações ao iniciar",
+    "Atualização disponível: {version}",
   ],
 
   'pt-BR': [
@@ -951,6 +963,8 @@ module.exports = {
     "Substituir tudo",
     "Localizar...",
     "Substituir...",
+    "Verificar atualizações ao iniciar",
+    "Atualização disponível: {version}",
   ],
 
   nl: [
@@ -1087,5 +1101,7 @@ module.exports = {
     "Alles vervangen",
     "Zoeken...",
     "Vervangen...",
+    "Bij opstarten controleren op updates",
+    "Update beschikbaar: {version}",
   ],
 };
