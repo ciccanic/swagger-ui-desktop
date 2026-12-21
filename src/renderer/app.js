@@ -54,6 +54,8 @@
     lastAppliedContent: '',
     baselineContent: '',
     unsavedChanges: false,
+    editorVisible: true,
+    jumpHighlightLine: null,
     settings: {
       editorPosition: 'left',
       liveUpdateEnabled: true,
@@ -111,6 +113,11 @@
     });
     document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
       element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
+    });
+    document.querySelectorAll('.jump-to-definition, .jump-to-definition-btn').forEach((element) => {
+      const label = t('editor.jumpToDefinition');
+      element.title = label;
+      element.setAttribute('aria-label', label);
     });
   }
 
@@ -318,11 +325,27 @@
     }
   }
 
+  function clearJumpHighlight() {
+    if (state.editor && Number.isInteger(state.jumpHighlightLine)) {
+      try {
+        state.editor.removeLineClass(
+          state.jumpHighlightLine,
+          'background',
+          'definition-focus-line',
+        );
+      } catch {
+        // The document may have been replaced or shortened.
+      }
+    }
+    state.jumpHighlightLine = null;
+  }
+
   function setEditorContent(content, format) {
     if (!state.editor) {
       return;
     }
     const normalizedFormat = format === 'json' ? 'json' : 'yaml';
+    clearJumpHighlight();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
     state.lastAppliedContent = content;
@@ -455,6 +478,7 @@
     if (state.suppressEditorChange) {
       return;
     }
+    clearJumpHighlight();
     reportUnsavedChanges();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
@@ -636,6 +660,168 @@
     });
   }
 
+  function setEditorVisibility(visible) {
+    state.editorVisible = Boolean(visible);
+    document.body.classList.toggle('editor-hidden', !state.editorVisible);
+    if (elements.editorPanel) {
+      elements.editorPanel.hidden = !state.editorVisible;
+    }
+    if (elements.editorResizer) {
+      elements.editorResizer.hidden = !state.editorVisible;
+    }
+    if (state.editorVisible && typeof state.applyEditorLayout === 'function') {
+      state.applyEditorLayout();
+    }
+  }
+
+  function toggleEditorVisibility() {
+    setEditorVisibility(!state.editorVisible);
+  }
+
+  function jumpToOperationDefinition(details) {
+    if (!state.editor || !state.editorVisible || !api || typeof api.locateOperation !== 'function') {
+      return;
+    }
+    const content = state.editor.getValue();
+    if (!content.trim()) {
+      return;
+    }
+    const request = {
+      content,
+      method: details && details.method ? String(details.method) : '',
+      path: details && details.path ? String(details.path) : '',
+      operationId: details && details.operationId ? String(details.operationId) : '',
+      originalOperationId:
+        details && details.originalOperationId ? String(details.originalOperationId) : '',
+    };
+    void api
+      .locateOperation(request)
+      .then((result) => {
+        if (
+          !state.editor ||
+          !state.editorVisible ||
+          !result ||
+          !result.ok ||
+          !Number.isFinite(result.index) ||
+          result.index < 0
+        ) {
+          showToast(t('toast.definitionNotFound'));
+          return;
+        }
+        const position = state.editor.posFromIndex(result.index);
+        state.editor.setCursor(position);
+        clearJumpHighlight();
+        const coords = state.editor.charCoords(position, 'local');
+        state.editor.scrollTo(0, Math.max(0, coords.top));
+        state.editor.addLineClass(position.line, 'background', 'definition-focus-line');
+        state.jumpHighlightLine = position.line;
+        state.editor.focus();
+      })
+      .catch(() => {
+        showToast(t('toast.definitionNotFound'));
+      });
+  }
+
+  function createJumpToDefinitionButton(React, details) {
+    const label = t('editor.jumpToDefinition');
+    return React.createElement(
+      'div',
+      {
+        key: 'jump-to-definition',
+        className: 'view-line-link jump-to-definition',
+        title: label,
+        'aria-label': label,
+      },
+      React.createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'jump-to-definition-btn',
+          title: label,
+          'aria-label': label,
+          onClick: (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            jumpToOperationDefinition(details);
+          },
+        },
+        React.createElement(
+          'svg',
+          {
+            viewBox: '0 0 24 24',
+            'aria-hidden': 'true',
+            focusable: 'false',
+          },
+          React.createElement('path', {
+            d: 'M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z',
+            fill: 'currentColor',
+          }),
+        ),
+      ),
+    );
+  }
+
+  function createJumpToDefinitionPlugin() {
+    let operationContext = null;
+    const getOperationContext = (React) => {
+      if (!operationContext) {
+        operationContext = React.createContext(null);
+      }
+      return operationContext;
+    };
+    return () => ({
+      wrapComponents: {
+        OperationSummary: (Original, system) => {
+          const React = system.React;
+          const OperationContext = getOperationContext(React);
+          return function OperationSummaryWithDefinitionJump(props) {
+            let operation = null;
+            try {
+              const raw = props && props.operationProps;
+              operation =
+                raw && typeof raw.toObject === 'function'
+                  ? raw.toObject()
+                  : raw && typeof raw === 'object'
+                    ? raw
+                    : null;
+            } catch {
+              operation = null;
+            }
+            const details = {
+              method: operation && operation.method ? operation.method : '',
+              path: operation && operation.path ? operation.path : '',
+              operationId: operation && operation.operationId ? operation.operationId : '',
+              originalOperationId:
+                operation && operation.originalOperationId ? operation.originalOperationId : '',
+            };
+            return React.createElement(
+              OperationContext.Provider,
+              { value: details },
+              React.createElement(Original, props),
+            );
+          };
+        },
+        CopyToClipboardBtn: (Original, system) => {
+          const React = system.React;
+          const OperationContext = getOperationContext(React);
+          return function CopyToClipboardBtnWithDefinitionJump(props) {
+            const details = React.useContext(OperationContext);
+            const copyButton = React.createElement(Original, props);
+            if (!details) {
+              return copyButton;
+            }
+            return React.createElement(
+              React.Fragment,
+              null,
+              copyButton,
+              createJumpToDefinitionButton(React, details),
+            );
+          };
+        },
+      },
+    });
+  }
+
   function displayNameForUrl(url) {
     const segments = url.pathname.split('/').filter(Boolean);
     const lastSegment = segments.length > 0 ? segments[segments.length - 1] : '';
@@ -750,7 +936,10 @@
       withCredentials: false,
       oauth2RedirectUrl: `${window.location.origin}/oauth2-redirect.html`,
       presets: [window.SwaggerUIBundle.presets.apis, window.SwaggerUIStandalonePreset],
-      plugins: [window.SwaggerUIBundle.plugins.DownloadUrl],
+      plugins: [
+        window.SwaggerUIBundle.plugins.DownloadUrl,
+        createJumpToDefinitionPlugin(),
+      ],
       layout: 'StandaloneLayout',
       onComplete: finish,
     };
@@ -1231,6 +1420,8 @@
         void saveCurrentSpecification();
       } else if (action === 'save-as') {
         void saveCurrentSpecification({ saveAs: true });
+      } else if (action === 'toggle-editor') {
+        toggleEditorVisibility();
       } else if (action === 'reload') {
         reloadCurrentSpec();
       } else if (action === 'sample') {

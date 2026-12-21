@@ -13,6 +13,7 @@ const {
   formatFromFileExtension,
   loadSpecificationFromUrl,
   loadTextFromUrl,
+  locateOperationDefinition,
   parseSpecification,
   prepareLiveSpecification,
   resolveRelativeRefs,
@@ -231,4 +232,66 @@ test('prepareLiveSpecification analizza il contenuto e risolve i riferimenti', (
   assert.equal(prepared.info.title, 'Export Test API');
   assert.throws(() => prepareLiveSpecification('openapi: [', 'http://x/y.yaml'));
   assert.throws(() => prepareLiveSpecification('[]', 'http://x/y.yaml'));
+});
+
+
+test('locateOperationDefinition trova operationId e metodo/percorso in YAML e JSON', () => {
+  const yamlText = `openapi: 3.0.3
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      responses: {}
+    post:
+      responses: {}
+  /owners:
+    get:
+      operationId: listOwners
+      responses: {}
+`;
+  const byId = locateOperationDefinition(yamlText, { operationId: 'listOwners' });
+  assert.equal(byId.matchedBy, 'operationId');
+  assert.equal(yamlText.slice(byId.index).startsWith('get:'), true);
+
+  const byOriginalId = locateOperationDefinition(yamlText, {
+    originalOperationId: 'listPets',
+  });
+  assert.equal(byOriginalId.matchedBy, 'operationId');
+  assert.ok(byOriginalId.index < byId.index);
+
+  const byMethodPath = locateOperationDefinition(yamlText, {
+    method: 'POST',
+    path: '/pets',
+  });
+  assert.equal(byMethodPath.matchedBy, 'method-path');
+  assert.equal(yamlText.slice(byMethodPath.index).startsWith('post:'), true);
+
+  const jsonText = JSON.stringify(
+    {
+      openapi: '3.0.3',
+      paths: {
+        '/items': {
+          get: { operationId: 'getItems', responses: {} },
+        },
+      },
+    },
+    null,
+    2,
+  );
+  const jsonById = locateOperationDefinition(jsonText, { operationId: 'getItems' });
+  assert.equal(jsonById.matchedBy, 'operationId');
+  assert.equal(jsonText.slice(jsonById.index).startsWith('"get"'), true);
+
+  const jsonByMethodPath = locateOperationDefinition(jsonText, {
+    method: 'get',
+    path: '/items',
+  });
+  assert.equal(jsonByMethodPath.matchedBy, 'method-path');
+
+  assert.equal(locateOperationDefinition(yamlText, { operationId: 'missing' }), null);
+  assert.equal(
+    locateOperationDefinition(yamlText, { method: 'delete', path: '/pets' }),
+    null,
+  );
+  assert.equal(locateOperationDefinition('openapi: [', { operationId: 'x' }), null);
 });

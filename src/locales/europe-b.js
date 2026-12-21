@@ -116,6 +116,9 @@ module.exports = {
     "Osparade ändringar",
     "Det finns osparade ändringar i redigeraren. Om du avslutar nu går de förlorade.",
     "Avsluta utan att spara",
+    "Visa/dölj redigerare",
+    "Gå till definition",
+    "Definitionen hittades inte i redigeraren.",
   ],
 
   da: [
@@ -233,6 +236,9 @@ module.exports = {
     "Ikke-gemte ændringer",
     "Der er ikke-gemte ændringer i editoren. Hvis du afslutter nu, går de tabt.",
     "Afslut uden at gemme",
+    "Vis/skjul editor",
+    "Gå til definition",
+    "Definitionen blev ikke fundet i editoren.",
   ],
 
   nb: [
@@ -350,6 +356,9 @@ module.exports = {
     "Ulagrede endringer",
     "Det er ulagrede endringer i editoren. Hvis du avslutter nå, går de tapt.",
     "Avslutt uten å lagre",
+    "Vis/skjul editor",
+    "Gå til definisjon",
+    "Definisjonen ble ikke funnet i editoren.",
   ],
 
   fi: [
@@ -467,6 +476,9 @@ module.exports = {
     "Tallentamattomat muutokset",
     "Editorissa on tallentamattomia muutoksia. Jos lopetat nyt, ne menetetään.",
     "Lopeta tallentamatta",
+    "Näytä/piilota editori",
+    "Siirry määritelmään",
+    "Määritelmää ei löytynyt editorista.",
   ],
 
   pl: [
@@ -584,6 +596,9 @@ module.exports = {
     "Niezapisane zmiany",
     "W edytorze są niezapisane zmiany. Jeśli teraz zamkniesz aplikację, zostaną utracone.",
     "Zakończ bez zapisywania",
+    "Pokaż/ukryj edytor",
+    "Przejdź do definicji",
+    "Nie znaleziono definicji w edytorze.",
   ],
 
   cs: [
@@ -701,6 +716,9 @@ module.exports = {
     "Neuložené změny",
     "V editoru jsou neuložené změny. Pokud nyní ukončíte aplikaci, budou ztraceny.",
     "Ukončit bez uložení",
+    "Zobrazit/skrýt editor",
+    "Přejít na definici",
+    "Definice nebyla v editoru nalezena.",
   ],
 
   ro: [
@@ -818,6 +836,9 @@ module.exports = {
     "Modificări nesalvate",
     "Există modificări nesalvate în editor. Dacă ieșiți acum, acestea se vor pierde.",
     "Ieși fără salvare",
+    "Afișează/ascunde editorul",
+    "Sari la definiție",
+    "Definiția nu a fost găsită în editor.",
   ],
 
   hu: [
@@ -935,6 +956,9 @@ module.exports = {
     "Mentetlen módosítások",
     "Nem mentett módosítások vannak a szerkesztőben. Ha most kilép, ezek elvesznek.",
     "Kilépés mentés nélkül",
+    "Szerkesztő megjelenítése/elrejtése",
+    "Ugrás a definícióhoz",
+    "A definíció nem található a szerkesztőben.",
   ],
 
   bg: [
@@ -1052,6 +1076,9 @@ module.exports = {
     "Незапазени промени",
     "Има незапазени промени в редактора. Ако излезете сега, те ще бъдат загубени.",
     "Изход без запазване",
+    "Показване/скриване на редактора",
+    "Към дефиницията",
+    "Дефиницията не е намерена в редактора.",
   ],
 
   el: [
@@ -1169,5 +1196,8 @@ module.exports = {
     "Μη αποθηκευμένες αλλαγές",
     "Υπάρχουν μη αποθηκευμένες αλλαγές στον επεξεργαστή. Αν κλείσετε τώρα, θα χαθούν.",
     "Έξοδος χωρίς αποθήκευση",
+    "Εμφάνιση/απόκρυψη επεξεργαστή",
+    "Μετάβαση στον ορισμό",
+    "Ο ορισμός δεν βρέθηκε στον επεξεργαστή.",
   ],
 };

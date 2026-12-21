@@ -116,6 +116,9 @@ module.exports = {
     "Unsaved changes",
     "There are unsaved changes in the editor. If you exit now, they will be lost.",
     "Exit without saving",
+    "Show/Hide editor",
+    "Jump to definition",
+    "Definition not found in the editor.",
   ],
 
   it: [
@@ -233,6 +236,9 @@ module.exports = {
     "Modifiche non salvate",
     "Ci sono modifiche non salvate nell'editor. Se esci ora, andranno perse.",
     "Esci senza salvare",
+    "Mostra/Nascondi editor",
+    "Salta alla definizione",
+    "Definizione non trovata nell’editor.",
   ],
 
   es: [
@@ -350,6 +356,9 @@ module.exports = {
     "Cambios sin guardar",
     "Hay cambios sin guardar en el editor. Si sales ahora, se perderán.",
     "Salir sin guardar",
+    "Mostrar/ocultar editor",
+    "Ir a la definición",
+    "No se encontró la definición en el editor.",
   ],
 
   fr: [
@@ -467,6 +476,9 @@ module.exports = {
     "Modifications non enregistrées",
     "Il y a des modifications non enregistrées dans l'éditeur. Si vous quittez maintenant, elles seront perdues.",
     "Quitter sans enregistrer",
+    "Afficher/masquer l’éditeur",
+    "Aller à la définition",
+    "Définition introuvable dans l’éditeur.",
   ],
 
   de: [
@@ -584,6 +596,9 @@ module.exports = {
     "Nicht gespeicherte Änderungen",
     "Im Editor gibt es nicht gespeicherte Änderungen. Wenn Sie jetzt beenden, gehen sie verloren.",
     "Ohne Speichern beenden",
+    "Editor ein-/ausblenden",
+    "Zur Definition springen",
+    "Definition im Editor nicht gefunden.",
   ],
 
   pt: [
@@ -701,6 +716,9 @@ module.exports = {
     "Alterações não guardadas",
     "Existem alterações não guardadas no editor. Se sair agora, serão perdidas.",
     "Sair sem guardar",
+    "Mostrar/ocultar editor",
+    "Ir para a definição",
+    "Definição não encontrada no editor.",
   ],
 
   'pt-BR': [
@@ -818,6 +836,9 @@ module.exports = {
     "Alterações não salvas",
     "Há alterações não salvas no editor. Se você sair agora, elas serão perdidas.",
     "Sair sem salvar",
+    "Mostrar/ocultar editor",
+    "Ir para a definição",
+    "Definição não encontrada no editor.",
   ],
 
   nl: [
@@ -935,5 +956,8 @@ module.exports = {
     "Niet-opgeslagen wijzigingen",
     "Er zijn niet-opgeslagen wijzigingen in de editor. Als u nu afsluit, gaan ze verloren.",
     "Afsluiten zonder opslaan",
+    "Editor tonen/verbergen",
+    "Naar definitie springen",
+    "Definitie niet gevonden in de editor.",
   ],
 };

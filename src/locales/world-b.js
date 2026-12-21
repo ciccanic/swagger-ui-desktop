@@ -116,6 +116,9 @@ module.exports = {
     "未保存的更改",
     "编辑器中存在未保存的更改。如果现在退出，这些更改将会丢失。",
     "不保存并退出",
+    "显示/隐藏编辑器",
+    "跳转到定义",
+    "在编辑器中未找到定义。",
   ],
 
   'zh-TW': [
@@ -233,6 +236,9 @@ module.exports = {
     "未儲存的變更",
     "編輯器中有未儲存的變更。如果現在離開，這些變更將會遺失。",
     "不儲存並結束",
+    "顯示/隱藏編輯器",
+    "跳轉至定義",
+    "在編輯器中找不到定義。",
   ],
 
   ja: [
@@ -350,6 +356,9 @@ module.exports = {
     "保存されていない変更",
     "エディターに保存されていない変更があります。今終了すると、変更は失われます。",
     "保存せずに終了",
+    "エディターの表示/非表示",
+    "定義へ移動",
+    "エディターに定義が見つかりません。",
   ],
 
   ko: [
@@ -467,6 +476,9 @@ module.exports = {
     "저장되지 않은 변경 사항",
     "편집기에 저장되지 않은 변경 사항이 있습니다. 지금 종료하면 변경 사항이 손실됩니다.",
     "저장하지 않고 종료",
+    "편집기 표시/숨기기",
+    "정의로 이동",
+    "편집기에서 정의를 찾을 수 없습니다.",
   ],
 
   vi: [
@@ -584,6 +596,9 @@ module.exports = {
     "Thay đổi chưa được lưu",
     "Có thay đổi chưa được lưu trong trình soạn thảo. Nếu bạn thoát ngay bây giờ, chúng sẽ bị mất.",
     "Thoát mà không lưu",
+    "Hiện/ẩn trình soạn thảo",
+    "Đi đến định nghĩa",
+    "Không tìm thấy định nghĩa trong trình soạn thảo.",
   ],
 
   th: [
@@ -701,6 +716,9 @@ module.exports = {
     "การเปลี่ยนแปลงที่ยังไม่ได้บันทึก",
     "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึกในตัวแก้ไข หากออกตอนนี้ การเปลี่ยนแปลงจะสูญหาย",
     "ออกโดยไม่บันทึก",
+    "แสดง/ซ่อนตัวแก้ไข",
+    "ไปที่คำนิยาม",
+    "ไม่พบคำนิยามในตัวแก้ไข",
   ],
 
   id: [
@@ -818,5 +836,8 @@ module.exports = {
     "Perubahan belum disimpan",
     "Ada perubahan yang belum disimpan di editor. Jika Anda keluar sekarang, perubahan tersebut akan hilang.",
     "Keluar tanpa menyimpan",
+    "Tampilkan/sembunyikan editor",
+    "Lompat ke definisi",
+    "Definisi tidak ditemukan di editor.",
   ],
 };

@@ -37,6 +37,7 @@ const {
   formatFromFileExtension,
   isSupportedFormat,
   loadTextFromUrl,
+  locateOperationDefinition,
   parseSpecification,
   prepareLiveSpecification,
   serializeSpecification,
@@ -546,6 +547,12 @@ function buildApplicationMenu() {
       label: tr('menu.view'),
       submenu: [
         {
+          label: tr('menu.toggleEditor'),
+          accelerator: 'CmdOrCtrl+E',
+          click: () => sendMenuAction('toggle-editor'),
+        },
+        { type: 'separator' },
+        {
           label: tr('menu.devtools'),
           accelerator: isMac ? 'Alt+Cmd+I' : 'Ctrl+Shift+I',
           click: () => {
@@ -660,6 +667,30 @@ function registerIpcHandlers() {
         error: tr('editor.parseFailed', { error: toUserMessage(error) }),
       };
     }
+  });
+
+  ipcMain.handle('spec:locate-operation', (event, payload) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, error: tr('error.unauthorized') };
+    }
+    const { content, operationId, originalOperationId, method, path: specPath } =
+      payload || {};
+    if (typeof content !== 'string') {
+      return { ok: false };
+    }
+    if (Buffer.byteLength(content, 'utf8') > MAX_SPEC_SIZE_BYTES) {
+      return { ok: false, error: tr('error.saveTooLarge') };
+    }
+    const result = locateOperationDefinition(content, {
+      operationId,
+      originalOperationId,
+      method,
+      path: specPath,
+    });
+    if (!result) {
+      return { ok: false };
+    }
+    return { ok: true, index: result.index, matchedBy: result.matchedBy };
   });
 
   ipcMain.on('editor:unsaved-changes', (event, value) => {

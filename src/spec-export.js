@@ -33,6 +33,109 @@ function parseSpecification(text) {
   return data;
 }
 
+const HTTP_METHODS = Object.freeze([
+  'get',
+  'put',
+  'post',
+  'delete',
+  'options',
+  'head',
+  'patch',
+  'trace',
+]);
+
+function yamlScalarValue(node) {
+  return YAML.isScalar(node) ? node.value : node;
+}
+
+function findYamlMapPair(map, key) {
+  if (!YAML.isMap(map)) {
+    return null;
+  }
+  const target = String(key);
+  for (const pair of map.items) {
+    if (String(yamlScalarValue(pair.key)) === target) {
+      return pair;
+    }
+  }
+  return null;
+}
+
+function nodeStartIndex(node) {
+  if (node && node.range && Number.isFinite(node.range[0])) {
+    return node.range[0];
+  }
+  return -1;
+}
+
+function locateOperationDefinition(text, criteria = {}) {
+  if (typeof text !== 'string' || text.trim().length === 0) {
+    return null;
+  }
+  let document;
+  try {
+    document = YAML.parseDocument(text);
+  } catch {
+    return null;
+  }
+  if (document.errors && document.errors.length > 0) {
+    return null;
+  }
+  const root = document.contents;
+  if (!YAML.isMap(root)) {
+    return null;
+  }
+  const pathsPair = findYamlMapPair(root, 'paths');
+  if (!pathsPair || !YAML.isMap(pathsPair.value)) {
+    return null;
+  }
+
+  const wantedPath = typeof criteria.path === 'string' ? criteria.path : '';
+  const wantedMethod = typeof criteria.method === 'string' ? criteria.method.toLowerCase() : '';
+  const operationIds = [criteria.operationId, criteria.originalOperationId].filter(
+    (value) => typeof value === 'string' && value.length > 0,
+  );
+
+  let fallbackIndex = -1;
+  for (const pathPair of pathsPair.value.items) {
+    const pathKey = String(yamlScalarValue(pathPair.key));
+    if (!YAML.isMap(pathPair.value)) {
+      continue;
+    }
+    for (const methodPair of pathPair.value.items) {
+      const methodName = String(yamlScalarValue(methodPair.key)).toLowerCase();
+      if (!HTTP_METHODS.includes(methodName) || !YAML.isMap(methodPair.value)) {
+        continue;
+      }
+      const operationIndex =
+        nodeStartIndex(methodPair.key) >= 0
+          ? nodeStartIndex(methodPair.key)
+          : nodeStartIndex(methodPair.value);
+
+      if (wantedPath && wantedMethod && pathKey === wantedPath && methodName === wantedMethod) {
+        if (fallbackIndex < 0) {
+          fallbackIndex = operationIndex;
+        }
+      }
+
+      if (operationIds.length > 0) {
+        const operationIdPair = findYamlMapPair(methodPair.value, 'operationId');
+        if (operationIdPair) {
+          const operationId = String(yamlScalarValue(operationIdPair.value));
+          if (operationIds.includes(operationId)) {
+            return { index: operationIndex, matchedBy: 'operationId' };
+          }
+        }
+      }
+    }
+  }
+
+  if (fallbackIndex >= 0) {
+    return { index: fallbackIndex, matchedBy: 'method-path' };
+  }
+  return null;
+}
+
 function serializeSpecification(data, format) {
   if (!isSupportedFormat(format)) {
     throw new SpecExportError('INVALID_FORMAT', `Unsupported format: ${format}`);
@@ -222,6 +325,7 @@ module.exports = {
   isSupportedFormat,
   loadSpecificationFromUrl,
   loadTextFromUrl,
+  locateOperationDefinition,
   parseSpecification,
   prepareLiveSpecification,
   resolveRelativeRefs,

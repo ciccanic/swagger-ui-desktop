@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('swaggerDesktop', {
   openSpecPath: (filePath) => ipcRenderer.invoke('spec:open-path', filePath),
   readSpec: (url) => ipcRenderer.invoke('spec:read', url),
   prepareLiveSpec: (payload) => ipcRenderer.invoke('spec:prepare-live', payload),
+  locateOperation: (payload) => ipcRenderer.invoke('spec:locate-operation', payload),
   saveSpec: (payload) => ipcRenderer.invoke('spec:save', payload),
   setUnsavedChanges: (value) => ipcRenderer.send('editor:unsaved-changes', Boolean(value)),
   getPathForFile: (file) => {

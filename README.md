@@ -191,7 +191,11 @@ sudo snap remove swagger-ui-desktop
   JSON) with syntax highlighting. Its position can be changed from the
   application menu under **Settings → Editor position** (left, right, top or
   bottom); drag the separator to resize it (or use the arrow keys when the
-  separator is focused).
+  separator is focused). The editor panel can be shown or hidden from
+  **View → Show/Hide editor** (`Ctrl+E`). In the Swagger UI operation headers,
+  hovering reveals a **Jump to definition** button next to **Copy path**: it
+  scrolls the editor to that operation (matching `operationId`, or falling back
+  to the HTTP method and path) and is hidden while the editor panel is hidden.
 - From **Settings** you can also disable/enable **Live updates**, choose the
   **Update delay** after typing stops, from 0.5 s to 5 s (default 1 s), and
   toggle **Reopen last file at startup** (enabled by default). When live updates are

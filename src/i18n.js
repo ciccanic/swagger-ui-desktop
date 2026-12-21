@@ -108,6 +108,9 @@ const KEYS = Object.freeze([
   'dialog.unsaved.title',
   'dialog.unsaved.message',
   'dialog.unsaved.discard',
+  'menu.toggleEditor',
+  'editor.jumpToDefinition',
+  'toast.definitionNotFound',
 ]);
 
 const LOCALES = Object.assign(
