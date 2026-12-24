@@ -185,6 +185,10 @@ function createAppServer({
   const staticRoutes = new Map([
     ['/assets/app.js', path.join(rendererDir, 'app.js')],
     ['/assets/app.css', path.join(rendererDir, 'app.css')],
+    [
+      '/assets/openapi-syntax.js',
+      path.join(rendererDir, 'openapi-syntax.js'),
+    ],
     ['/vendor/codemirror/codemirror.css', path.join(resolvedCodeMirrorDir, 'lib', 'codemirror.css')],
     ['/vendor/codemirror/codemirror.js', path.join(resolvedCodeMirrorDir, 'lib', 'codemirror.js')],
     ['/vendor/codemirror/mode-yaml.js', path.join(resolvedCodeMirrorDir, 'mode', 'yaml', 'yaml.js')],

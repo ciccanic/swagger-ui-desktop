@@ -19,7 +19,11 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
 - Relative `$ref` support for files in the same folder as the opened
   specification (paths escaping that folder are blocked for security).
 - Open remote specifications via `http://` or `https://` URLs (`Ctrl+Shift+O`).
-- Integrated text editor with YAML/JSON syntax highlighting (powered by CodeMirror).
+- Integrated text editor with YAML/JSON syntax highlighting and OpenAPI-aware
+  highlighting for versions `3.2.1`, `3.2.0`, `3.1.2`, `3.1.1`, `3.1.0`,
+  `3.0.4`, `3.0.3`, `3.0.2`, `3.0.1` and `3.0.0` (powered by CodeMirror).
+  For other/unsupported versions the editor falls back to standard YAML or
+  JSON highlighting according to the file format.
 - Live preview: Swagger UI reloads automatically after specification is modified in the
   editor. Invalid syntax is reported without replacing the last valid preview.
 - **Save** (`Ctrl+S`) overwrites the original local file directly, in its

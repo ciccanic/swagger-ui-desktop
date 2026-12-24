@@ -85,6 +85,8 @@
       checkUpdatesOnStartup: true,
     },
     availableUpdate: null,
+    highlightModeKey: '',
+    openApiSyntaxVersion: null,
     applyEditorLayout: null,
   };
 
@@ -326,17 +328,40 @@
     }
   }
 
+  function updateOpenApiHighlighting(force = false) {
+    if (!state.editor) {
+      return;
+    }
+    const format = state.currentFormat === 'json' ? 'json' : 'yaml';
+    const syntax = window.swaggerOpenApiSyntax;
+    const version = syntax
+      ? syntax.getSupportedOpenApiVersion(state.editor.getValue(), format)
+      : null;
+    const key = `${format}:${version ? 'openapi' : 'base'}`;
+    if (!force && state.highlightModeKey === key) {
+      return;
+    }
+    state.highlightModeKey = key;
+    state.openApiSyntaxVersion = version;
+    if (!version) {
+      state.editor.setOption(
+        'mode',
+        format === 'json' ? { name: 'javascript', json: true } : 'yaml',
+      );
+      return;
+    }
+    state.editor.setOption('mode', {
+      name: format === 'json' ? 'openapi-json' : 'openapi-yaml',
+    });
+  }
+
   function setEditorMode(format) {
     if (!state.editor) {
       return;
     }
     const normalized = format === 'json' ? 'json' : 'yaml';
-    state.editor.setOption(
-      'mode',
-      normalized === 'json'
-        ? { name: 'javascript', json: true }
-        : { name: 'yaml' },
-    );
+    state.currentFormat = normalized;
+    updateOpenApiHighlighting(true);
     if (elements.editorFormat) {
       elements.editorFormat.textContent = normalized.toUpperCase();
     }
@@ -347,7 +372,6 @@
     if (elements.btnJsonMinify) {
       elements.btnJsonMinify.hidden = !isJson;
     }
-    state.currentFormat = normalized;
   }
 
   function transformJsonEditorContent(mode) {
@@ -877,6 +901,7 @@
     state.suppressEditorChange = true;
     state.editor.setValue(content);
     state.suppressEditorChange = false;
+    updateOpenApiHighlighting(true);
     state.editor.clearHistory();
     state.editor.scrollTo(0, 0);
     state.editor.refresh();
@@ -1008,6 +1033,7 @@
     }
     clearJumpHighlight();
     clearErrorHighlight();
+    updateOpenApiHighlighting();
     invalidateSearchResults();
     reportUnsavedChanges();
     cancelLiveUpdate();
@@ -1023,9 +1049,12 @@
     if (typeof window.CodeMirror !== 'function' || !elements.editorHost) {
       return;
     }
+    if (window.swaggerOpenApiSyntax) {
+      window.swaggerOpenApiSyntax.registerCodeMirrorModes(window.CodeMirror);
+    }
     const editor = window.CodeMirror(elements.editorHost, {
       value: '',
-      mode: 'yaml',
+      mode: null,
       lineNumbers: true,
       lineWrapping: false,
       tabSize: 2,

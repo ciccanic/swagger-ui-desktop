@@ -829,6 +829,39 @@ html[dir="rtl"] .loading-overlay {
   color: #8a5a00;
 }
 
+.editor-host .CodeMirror .cm-openapi-keyword {
+  color: #1f4e8c;
+  font-weight: 600;
+}
+
+.editor-host .CodeMirror .cm-openapi-method {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.editor-host .CodeMirror .cm-openapi-status {
+  color: #a04b00;
+  font-weight: 600;
+}
+
+.editor-host .CodeMirror .cm-openapi-ref {
+  color: #8b3a9e;
+  font-style: italic;
+}
+
+.editor-host .CodeMirror .cm-openapi-extension {
+  color: #0f766e;
+}
+
+.editor-host .CodeMirror .cm-openapi-version {
+  color: #176844;
+  font-weight: 700;
+}
+
+.editor-host .CodeMirror .cm-openapi-type {
+  color: #7c3aed;
+}
+
 /* La barra superiore di Swagger UI è sostituita dalla barra dell'app. */
 .swagger-ui .topbar {
   display: none;
