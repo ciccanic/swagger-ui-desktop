@@ -35,6 +35,7 @@ const {
   detectSpecificationFormat,
   ensureFileExtension,
   formatFromFileExtension,
+  getParseErrorLocation,
   isSupportedFormat,
   loadTextFromUrl,
   locateOperationDefinition,
@@ -712,9 +713,13 @@ function registerIpcHandlers() {
       const spec = prepareLiveSpecification(content, url);
       return { ok: true, spec };
     } catch (error) {
+      const location = getParseErrorLocation(error, content);
       return {
         ok: false,
         error: tr('editor.parseFailed', { error: toUserMessage(error) }),
+        ...(location
+          ? { line: location.line, column: location.column }
+          : {}),
       };
     }
   });

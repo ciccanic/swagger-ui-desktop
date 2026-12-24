@@ -789,6 +789,10 @@ html[dir="rtl"] .loading-overlay {
   background: #fff3bf;
 }
 
+.editor-host .CodeMirror .editor-error-line {
+  background: #ffd9d4;
+}
+
 .editor-host .CodeMirror .search-match {
   background: #ffe58f;
 }

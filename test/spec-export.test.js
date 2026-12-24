@@ -11,6 +11,7 @@ const {
   detectSpecificationFormat,
   ensureFileExtension,
   formatFromFileExtension,
+  getParseErrorLocation,
   loadSpecificationFromUrl,
   loadTextFromUrl,
   locateOperationDefinition,
@@ -294,4 +295,34 @@ paths:
     null,
   );
   assert.equal(locateOperationDefinition('openapi: [', { operationId: 'x' }), null);
+});
+
+test('getParseErrorLocation individua riga e colonna degli errori di parsing', () => {
+  const broken = 'openapi: 3.0.3\ninfo:\n  title: [broken\n';
+  let parseError = null;
+  try {
+    parseSpecification(broken);
+  } catch (error) {
+    parseError = error;
+  }
+  assert.ok(parseError);
+  const location = getParseErrorLocation(parseError, broken);
+  assert.equal(location.line, parseError.linePos[0].line);
+  assert.equal(location.column, parseError.linePos[0].col);
+  assert.ok(location.line >= 3);
+  assert.ok(location.column >= 1);
+
+  assert.deepEqual(getParseErrorLocation({ linePos: [{ line: 4, col: 7 }] }), {
+    line: 4,
+    column: 7,
+  });
+  assert.deepEqual(
+    getParseErrorLocation(new Error('Unexpected token in JSON at position 5'), 'abc\ndef\nghi'),
+    { line: 2, column: 2 },
+  );
+  assert.deepEqual(getParseErrorLocation(new Error('The document root must be an object.')), {
+    line: 1,
+    column: 1,
+  });
+  assert.equal(getParseErrorLocation(new Error('Unknown error')), null);
 });

@@ -33,6 +33,47 @@ function parseSpecification(text) {
   return data;
 }
 
+function getParseErrorLocation(error, text) {
+  const linePos =
+    error && Array.isArray(error.linePos) && error.linePos.length > 0
+      ? error.linePos[0]
+      : null;
+  if (linePos && Number.isInteger(linePos.line) && linePos.line > 0) {
+    const column =
+      Number.isInteger(linePos.col) && linePos.col > 0 ? linePos.col : 1;
+    return { line: linePos.line, column };
+  }
+
+  const message =
+    error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  const lineColumnMatch = /at line (\d+), column (\d+)/i.exec(message);
+  if (lineColumnMatch) {
+    return {
+      line: Math.max(1, Number(lineColumnMatch[1])),
+      column: Math.max(1, Number(lineColumnMatch[2])),
+    };
+  }
+
+  const positionMatch = /position (\d+)/i.exec(message);
+  if (positionMatch && typeof text === 'string') {
+    const position = Math.min(
+      Math.max(0, Number(positionMatch[1])),
+      text.length,
+    );
+    const before = text.slice(0, position);
+    const lines = before.split(/\r\n|\r|\n/);
+    return {
+      line: Math.max(1, lines.length),
+      column: Math.max(1, lines[lines.length - 1].length + 1),
+    };
+  }
+
+  if (message === 'The document root must be an object.') {
+    return { line: 1, column: 1 };
+  }
+  return null;
+}
+
 const HTTP_METHODS = Object.freeze([
   'get',
   'put',
@@ -322,6 +363,7 @@ module.exports = {
   detectSpecificationFormat,
   ensureFileExtension,
   formatFromFileExtension,
+  getParseErrorLocation,
   isSupportedFormat,
   loadSpecificationFromUrl,
   loadTextFromUrl,

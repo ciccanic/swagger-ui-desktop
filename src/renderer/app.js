@@ -71,6 +71,7 @@
     unsavedChanges: false,
     editorVisible: true,
     jumpHighlightLine: null,
+    errorHighlightLine: null,
     searchMatches: [],
     searchIndex: -1,
     searchMarks: [],
@@ -358,6 +359,10 @@
     try {
       parsed = JSON.parse(raw);
     } catch (error) {
+      const location = errorLocationFromText(error, raw);
+      if (location) {
+        highlightEditorErrorLine(location.line, location.column);
+      }
       showToast(t('editor.parseFailed', { error: errorMessage(error) }));
       return;
     }
@@ -797,12 +802,73 @@
     state.jumpHighlightLine = null;
   }
 
+  function clearErrorHighlight() {
+    if (state.editor && Number.isInteger(state.errorHighlightLine)) {
+      try {
+        state.editor.removeLineClass(
+          state.errorHighlightLine,
+          'background',
+          'editor-error-line',
+        );
+      } catch {
+        // The document may have been replaced or shortened.
+      }
+    }
+    state.errorHighlightLine = null;
+  }
+
+  function highlightEditorErrorLine(line, column = 1) {
+    if (!state.editor || !Number.isInteger(line) || line < 1) {
+      return;
+    }
+    const lineCount = state.editor.lineCount();
+    if (lineCount <= 0) {
+      return;
+    }
+    clearErrorHighlight();
+    const cmLine = Math.min(line - 1, lineCount - 1);
+    const lineText = state.editor.getLine(cmLine) || '';
+    const columnIndex = Number.isInteger(column) && column > 0 ? column - 1 : 0;
+    const position = {
+      line: cmLine,
+      ch: Math.min(Math.max(0, columnIndex), lineText.length),
+    };
+    state.editor.addLineClass(cmLine, 'background', 'editor-error-line');
+    state.errorHighlightLine = cmLine;
+    state.editor.setCursor(position);
+    const coords = state.editor.charCoords(position, 'local');
+    state.editor.scrollTo(0, Math.max(0, coords.top - 40));
+  }
+
+  function errorLocationFromText(error, text) {
+    const message = errorMessage(error);
+    const lineColumnMatch = /line (\d+) column (\d+)/i.exec(message);
+    if (lineColumnMatch) {
+      return {
+        line: Math.max(1, Number(lineColumnMatch[1])),
+        column: Math.max(1, Number(lineColumnMatch[2])),
+      };
+    }
+    const positionMatch = /position (\d+)/i.exec(message);
+    if (positionMatch && typeof text === 'string') {
+      const position = Math.min(Math.max(0, Number(positionMatch[1])), text.length);
+      const before = text.slice(0, position);
+      const lines = before.split(/\r\n|\r|\n/);
+      return {
+        line: Math.max(1, lines.length),
+        column: Math.max(1, lines[lines.length - 1].length + 1),
+      };
+    }
+    return null;
+  }
+
   function setEditorContent(content, format) {
     if (!state.editor) {
       return;
     }
     const normalizedFormat = format === 'json' ? 'json' : 'yaml';
     clearJumpHighlight();
+    clearErrorHighlight();
     closeSearchDialog();
     cancelLiveUpdate();
     state.liveApplyToken += 1;
@@ -901,14 +967,18 @@
         return;
       }
       if (!result || !result.ok) {
-        setEditorStatus(
-          'invalid',
-          t('editor.status.invalid'),
-          (result && result.error) || t('editor.status.invalid'),
-        );
+        const detail = (result && result.error) || t('editor.status.invalid');
+        setEditorStatus('invalid', t('editor.status.invalid'), detail);
+        if (result && Number.isInteger(result.line) && result.line > 0) {
+          highlightEditorErrorLine(
+            result.line,
+            Number.isInteger(result.column) ? result.column : 1,
+          );
+        }
         return;
       }
 
+      clearErrorHighlight();
       state.lastAppliedContent = content;
       renderSpec(spec, {
         reload: true,
@@ -937,6 +1007,7 @@
       return;
     }
     clearJumpHighlight();
+    clearErrorHighlight();
     invalidateSearchResults();
     reportUnsavedChanges();
     cancelLiveUpdate();
