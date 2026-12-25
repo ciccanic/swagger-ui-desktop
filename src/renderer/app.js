@@ -1249,6 +1249,28 @@
     setEditorVisibility(!state.editorVisible);
   }
 
+  function revealDefinitionResult(result) {
+    if (
+      !state.editor ||
+      !state.editorVisible ||
+      !result ||
+      !result.ok ||
+      !Number.isFinite(result.index) ||
+      result.index < 0
+    ) {
+      showToast(t('toast.definitionNotFound'));
+      return;
+    }
+    const position = state.editor.posFromIndex(result.index);
+    state.editor.setCursor(position);
+    clearJumpHighlight();
+    const coords = state.editor.charCoords(position, 'local');
+    state.editor.scrollTo(0, Math.max(0, coords.top));
+    state.editor.addLineClass(position.line, 'background', 'definition-focus-line');
+    state.jumpHighlightLine = position.line;
+    state.editor.focus();
+  }
+
   function jumpToOperationDefinition(details) {
     if (!state.editor || !state.editorVisible || !api || typeof api.locateOperation !== 'function') {
       return;
@@ -1267,31 +1289,34 @@
     };
     void api
       .locateOperation(request)
-      .then((result) => {
-        if (
-          !state.editor ||
-          !state.editorVisible ||
-          !result ||
-          !result.ok ||
-          !Number.isFinite(result.index) ||
-          result.index < 0
-        ) {
-          showToast(t('toast.definitionNotFound'));
-          return;
-        }
-        const position = state.editor.posFromIndex(result.index);
-        state.editor.setCursor(position);
-        clearJumpHighlight();
-        const coords = state.editor.charCoords(position, 'local');
-        state.editor.scrollTo(0, Math.max(0, coords.top));
-        state.editor.addLineClass(position.line, 'background', 'definition-focus-line');
-        state.jumpHighlightLine = position.line;
-        state.editor.focus();
-      })
+      .then((result) => revealDefinitionResult(result))
       .catch(() => {
         showToast(t('toast.definitionNotFound'));
       });
   }
+
+  function jumpToSchemaDefinition(details) {
+    if (!state.editor || !state.editorVisible || !api || typeof api.locateSchema !== 'function') {
+      return;
+    }
+    const content = state.editor.getValue();
+    if (!content.trim()) {
+      return;
+    }
+    const request = {
+      content,
+      name: details && details.name ? String(details.name) : '',
+    };
+    void api
+      .locateSchema(request)
+      .then((result) => revealDefinitionResult(result))
+      .catch(() => {
+        showToast(t('toast.definitionNotFound'));
+      });
+  }
+
+  const JUMP_TO_DEFINITION_ICON_PATH =
+    'M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z';
 
   function createJumpToDefinitionButton(React, details) {
     const label = t('editor.jumpToDefinition');
@@ -1324,12 +1349,74 @@
             focusable: 'false',
           },
           React.createElement('path', {
-            d: 'M19 7v4H5.83l3.58-3.59L8 6l-6 6 6 6 1.41-1.41L5.83 13H21V7z',
+            d: JUMP_TO_DEFINITION_ICON_PATH,
             fill: 'currentColor',
           }),
         ),
       ),
     );
+  }
+
+  function createSchemaJumpButton(schemaName) {
+    const label = t('editor.jumpToDefinition');
+    const wrapper = document.createElement('span');
+    wrapper.className = 'schema-jump-to-definition';
+    wrapper.title = label;
+    wrapper.setAttribute('aria-label', label);
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'schema-jump-to-definition-btn';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      jumpToSchemaDefinition({ name: schemaName });
+    });
+
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(namespace, 'path');
+    path.setAttribute('d', JUMP_TO_DEFINITION_ICON_PATH);
+    path.setAttribute('fill', 'currentColor');
+    svg.appendChild(path);
+    button.appendChild(svg);
+    wrapper.appendChild(button);
+    return wrapper;
+  }
+
+  function decorateSchemaJumpButtons(root) {
+    if (!root) {
+      return;
+    }
+    root.querySelectorAll('.models .model-container[data-name]').forEach((container) => {
+      if (container.querySelector(':scope > .schema-jump-to-definition')) {
+        return;
+      }
+      const schemaName = (container.getAttribute('data-name') || '').trim();
+      if (!schemaName) {
+        return;
+      }
+      container.appendChild(createSchemaJumpButton(schemaName));
+    });
+    root
+      .querySelectorAll('.models .json-schema-2020-12[data-json-schema-level="0"]')
+      .forEach((article) => {
+        const head = article.querySelector(':scope > .json-schema-2020-12-head');
+        if (!head || head.querySelector(':scope > .schema-jump-to-definition')) {
+          return;
+        }
+        const title = head.querySelector('.json-schema-2020-12__title');
+        const schemaName = title ? title.textContent.trim() : '';
+        if (!schemaName) {
+          return;
+        }
+        head.appendChild(createSchemaJumpButton(schemaName));
+      });
   }
 
   function createJumpToDefinitionPlugin() {
@@ -1445,6 +1532,11 @@
       state.currentCleanup = null;
     }
 
+    if (typeof state.schemaJumpCleanup === 'function') {
+      state.schemaJumpCleanup();
+      state.schemaJumpCleanup = null;
+    }
+
     // Recreate the mount node so a new Swagger UI instance starts cleanly
     // every time a different specification is loaded.
     const oldRoot = document.getElementById('swagger-ui');
@@ -1454,7 +1546,21 @@
 
     let finished = false;
     let errorObserver = null;
+    let schemaObserver = null;
+    let schemaDecorateFrame = 0;
     let fallbackTimer = null;
+
+    const scheduleSchemaDecoration = () => {
+      if (schemaDecorateFrame) {
+        return;
+      }
+      schemaDecorateFrame = requestAnimationFrame(() => {
+        schemaDecorateFrame = 0;
+        if (root.isConnected) {
+          decorateSchemaJumpButtons(root);
+        }
+      });
+    };
 
     const cleanup = () => {
       if (errorObserver) {
@@ -1492,6 +1598,17 @@
       }
     });
     errorObserver.observe(root, { childList: true, subtree: true });
+    schemaObserver = new MutationObserver(scheduleSchemaDecoration);
+    schemaObserver.observe(root, { childList: true, subtree: true });
+    state.schemaJumpCleanup = () => {
+      schemaObserver.disconnect();
+      schemaObserver = null;
+      if (schemaDecorateFrame) {
+        cancelAnimationFrame(schemaDecorateFrame);
+        schemaDecorateFrame = 0;
+      }
+    };
+    scheduleSchemaDecoration();
     fallbackTimer = setTimeout(finish, 30000);
 
     const fetchUrl =

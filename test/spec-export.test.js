@@ -15,6 +15,7 @@ const {
   loadSpecificationFromUrl,
   loadTextFromUrl,
   locateOperationDefinition,
+  locateSchemaDefinition,
   parseSpecification,
   prepareLiveSpecification,
   resolveRelativeRefs,
@@ -295,6 +296,51 @@ paths:
     null,
   );
   assert.equal(locateOperationDefinition('openapi: [', { operationId: 'x' }), null);
+});
+
+test('locateSchemaDefinition trova gli schemi in components.schemas e definitions', () => {
+  const yamlText = `openapi: 3.1.0
+components:
+  schemas:
+    Order:
+      type: object
+      title: Ordine
+      properties:
+        id:
+          type: integer
+    Item:
+      type: object
+definitions:
+  Legacy:
+    type: string
+`;
+  const byName = locateSchemaDefinition(yamlText, { name: 'Item' });
+  assert.equal(byName.matchedBy, 'schema-name');
+  assert.equal(yamlText.slice(byName.index).startsWith('Item:'), true);
+
+  const byTitle = locateSchemaDefinition(yamlText, { name: 'Ordine' });
+  assert.equal(byTitle.matchedBy, 'schema-title');
+  assert.equal(yamlText.slice(byTitle.index).startsWith('Order:'), true);
+
+  const legacy = locateSchemaDefinition(yamlText, { name: 'Legacy' });
+  assert.equal(legacy.matchedBy, 'schema-name');
+  assert.equal(yamlText.slice(legacy.index).startsWith('Legacy:'), true);
+
+  const jsonText = JSON.stringify(
+    {
+      openapi: '3.0.3',
+      components: { schemas: { Pet: { type: 'object' } } },
+    },
+    null,
+    2,
+  );
+  const jsonByName = locateSchemaDefinition(jsonText, { name: 'Pet' });
+  assert.equal(jsonByName.matchedBy, 'schema-name');
+  assert.equal(jsonText.slice(jsonByName.index).startsWith('"Pet"'), true);
+
+  assert.equal(locateSchemaDefinition(yamlText, { name: 'Missing' }), null);
+  assert.equal(locateSchemaDefinition(yamlText, {}), null);
+  assert.equal(locateSchemaDefinition('openapi: [', { name: 'Order' }), null);
 });
 
 test('getParseErrorLocation individua riga e colonna degli errori di parsing', () => {

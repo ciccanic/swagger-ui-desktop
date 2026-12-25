@@ -940,6 +940,77 @@ body.editor-hidden .swagger-ui .opblock .opblock-summary .view-line-link.jump-to
   display: none;
 }
 
+/* Pulsante "Salta alla definizione" negli accordion della sezione Schemas/Models. */
+.swagger-ui .models .schema-jump-to-definition {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.swagger-ui .models .model-container > .schema-jump-to-definition {
+  top: 6px;
+  right: 8px;
+}
+
+.swagger-ui .models .json-schema-2020-12[data-json-schema-level="0"] > .json-schema-2020-12-head {
+  position: relative;
+  padding-right: 32px;
+}
+
+.swagger-ui .models .json-schema-2020-12[data-json-schema-level="0"] > .json-schema-2020-12-head > .schema-jump-to-definition {
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.swagger-ui .models .model-container:hover > .schema-jump-to-definition,
+.swagger-ui .models .model-container:focus-within > .schema-jump-to-definition,
+.swagger-ui .models .json-schema-2020-12[data-json-schema-level="0"] > .json-schema-2020-12-head:hover > .schema-jump-to-definition,
+.swagger-ui .models .json-schema-2020-12[data-json-schema-level="0"] > .json-schema-2020-12-head:focus-within > .schema-jump-to-definition {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.swagger-ui .models .schema-jump-to-definition-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: #000000;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.swagger-ui .models .schema-jump-to-definition-btn:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.swagger-ui .models .schema-jump-to-definition-btn svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.swagger-ui .models .schema-jump-to-definition-btn:focus-visible {
+  outline: 2px solid #4990e2;
+  outline-offset: -2px;
+}
+
+body.editor-hidden .swagger-ui .models .schema-jump-to-definition {
+  display: none;
+}
+
 .loading-overlay {
   position: absolute;
   z-index: 10;

@@ -177,6 +177,88 @@ function locateOperationDefinition(text, criteria = {}) {
   return null;
 }
 
+function findYamlMapPath(root, keys) {
+  let current = root;
+  for (const key of keys) {
+    const pair = findYamlMapPair(current, key);
+    if (!pair || !YAML.isMap(pair.value)) {
+      return null;
+    }
+    current = pair.value;
+  }
+  return current;
+}
+
+function locateSchemaDefinition(text, criteria = {}) {
+  if (typeof text !== 'string' || text.trim().length === 0) {
+    return null;
+  }
+  let document;
+  try {
+    document = YAML.parseDocument(text);
+  } catch {
+    return null;
+  }
+  if (document.errors && document.errors.length > 0) {
+    return null;
+  }
+  const root = document.contents;
+  if (!YAML.isMap(root)) {
+    return null;
+  }
+
+  const names = [criteria.name, criteria.schemaName, criteria.title]
+    .filter((value) => typeof value === 'string' && value.length > 0)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (names.length === 0) {
+    return null;
+  }
+
+  const sections = [
+    ['components', 'schemas'],
+    ['definitions'],
+  ];
+  for (const section of sections) {
+    const schemas = findYamlMapPath(root, section);
+    if (!schemas) {
+      continue;
+    }
+    for (const pair of schemas.items) {
+      const key = String(yamlScalarValue(pair.key));
+      if (names.includes(key)) {
+        const index =
+          nodeStartIndex(pair.key) >= 0
+            ? nodeStartIndex(pair.key)
+            : nodeStartIndex(pair.value);
+        if (index >= 0) {
+          return { index, matchedBy: 'schema-name' };
+        }
+      }
+    }
+    for (const pair of schemas.items) {
+      if (!YAML.isMap(pair.value)) {
+        continue;
+      }
+      const titlePair = findYamlMapPair(pair.value, 'title');
+      if (!titlePair) {
+        continue;
+      }
+      const title = String(yamlScalarValue(titlePair.value));
+      if (names.includes(title)) {
+        const index =
+          nodeStartIndex(pair.key) >= 0
+            ? nodeStartIndex(pair.key)
+            : nodeStartIndex(pair.value);
+        if (index >= 0) {
+          return { index, matchedBy: 'schema-title' };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function serializeSpecification(data, format) {
   if (!isSupportedFormat(format)) {
     throw new SpecExportError('INVALID_FORMAT', `Unsupported format: ${format}`);
@@ -368,6 +450,7 @@ module.exports = {
   loadSpecificationFromUrl,
   loadTextFromUrl,
   locateOperationDefinition,
+  locateSchemaDefinition,
   parseSpecification,
   prepareLiveSpecification,
   resolveRelativeRefs,

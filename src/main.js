@@ -39,6 +39,7 @@ const {
   isSupportedFormat,
   loadTextFromUrl,
   locateOperationDefinition,
+  locateSchemaDefinition,
   parseSpecification,
   prepareLiveSpecification,
   serializeSpecification,
@@ -742,6 +743,24 @@ function registerIpcHandlers() {
       method,
       path: specPath,
     });
+    if (!result) {
+      return { ok: false };
+    }
+    return { ok: true, index: result.index, matchedBy: result.matchedBy };
+  });
+
+  ipcMain.handle('spec:locate-schema', (event, payload) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, error: tr('error.unauthorized') };
+    }
+    const { content, name, schemaName, title } = payload || {};
+    if (typeof content !== 'string') {
+      return { ok: false };
+    }
+    if (Buffer.byteLength(content, 'utf8') > MAX_SPEC_SIZE_BYTES) {
+      return { ok: false, error: tr('error.saveTooLarge') };
+    }
+    const result = locateSchemaDefinition(content, { name, schemaName, title });
     if (!result) {
       return { ok: false };
     }
