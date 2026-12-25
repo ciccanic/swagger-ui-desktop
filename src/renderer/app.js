@@ -1060,6 +1060,15 @@
       tabSize: 2,
       indentUnit: 2,
       indentWithTabs: false,
+      extraKeys: {
+        Tab: (editor) => {
+          if (editor.somethingSelected()) {
+            editor.indentSelection('add');
+          } else {
+            editor.execCommand('insertSoftTab');
+          }
+        },
+      },
       viewportMargin: 40,
     });
     editor.on('change', handleEditorChange);
