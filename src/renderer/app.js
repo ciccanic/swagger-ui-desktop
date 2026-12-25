@@ -1056,7 +1056,7 @@
       value: '',
       mode: null,
       lineNumbers: true,
-      lineWrapping: false,
+      lineWrapping: true,
       tabSize: 2,
       indentUnit: 2,
       indentWithTabs: false,
