@@ -972,14 +972,14 @@
 
   async function applyLiveContent(options = {}) {
     if (!state.editor || !state.currentSpec || !api) {
-      return;
+      return false;
     }
 
     cancelLiveUpdate();
     const content = state.editor.getValue();
     if (!options.force && content === state.lastAppliedContent) {
       setEditorStatus('ready', t('editor.status.ready'));
-      return;
+      return true;
     }
 
     const spec = state.currentSpec;
@@ -989,7 +989,7 @@
     try {
       const result = await api.prepareLiveSpec({ url: spec.url, content });
       if (token !== state.liveApplyToken || state.currentSpec !== spec) {
-        return;
+        return false;
       }
       if (!result || !result.ok) {
         const detail = (result && result.error) || t('editor.status.invalid');
@@ -1000,23 +1000,43 @@
             Number.isInteger(result.column) ? result.column : 1,
           );
         }
-        return;
+        return false;
       }
 
       clearErrorHighlight();
-      state.lastAppliedContent = content;
-      renderSpec(spec, {
+      const renderPromise = renderSpec(spec, {
         reload: true,
         preserveEditor: true,
         inlineSpec: result.spec,
       });
+      if (renderPromise && typeof renderPromise.then === 'function') {
+        await renderPromise;
+      }
+      if (token !== state.liveApplyToken || state.currentSpec !== spec) {
+        return false;
+      }
+      state.lastAppliedContent = content;
       setEditorStatus('ready', t('editor.status.ready'));
+      return true;
     } catch (error) {
       if (token !== state.liveApplyToken) {
-        return;
+        return false;
       }
       setEditorStatus('invalid', t('editor.status.invalid'), errorMessage(error));
+      return false;
     }
+  }
+
+  async function syncPreviewWithEditorBeforeSave() {
+    if (!state.editor || !state.currentSpec || !api) {
+      return;
+    }
+    cancelLiveUpdate();
+    const content = state.editor.getValue();
+    if (!content.trim() || content === state.lastAppliedContent) {
+      return;
+    }
+    await applyLiveContent({ force: true });
   }
 
   function applyEditorChangesManually() {
@@ -1517,6 +1537,18 @@
 
     closeUrlDialog();
 
+    let resolveRender = null;
+    const renderPromise = new Promise((resolve) => {
+      resolveRender = resolve;
+    });
+    const resolveRendering = () => {
+      if (resolveRender) {
+        const resolve = resolveRender;
+        resolveRender = null;
+        resolve();
+      }
+    };
+
     const renderToken = state.renderToken + 1;
     state.renderToken = renderToken;
     state.currentSpec = spec;
@@ -1574,6 +1606,9 @@
       if (state.currentCleanup === cleanup) {
         state.currentCleanup = null;
       }
+      if (!finished) {
+        resolveRendering();
+      }
     };
 
     const finish = () => {
@@ -1585,6 +1620,7 @@
       if (renderToken === state.renderToken) {
         setLoading(false);
       }
+      resolveRendering();
     };
 
     state.currentCleanup = cleanup;
@@ -1646,6 +1682,7 @@
       finish();
       showToast(t('toast.initFailed', { error: errorMessage(error) }));
     }
+    return renderPromise;
   }
 
   function reloadCurrentSpec() {
@@ -1826,20 +1863,21 @@
       return;
     }
 
-    const spec = state.currentSpec;
-    const content = state.editor ? state.editor.getValue() : '';
-    const overwriteOriginal =
-      !options.saveAs &&
-      spec.kind === 'file' &&
-      typeof spec.saveToken === 'string' &&
-      spec.saveToken.length > 0;
-    const mode = overwriteOriginal ? 'save' : 'saveAs';
     elements.btnSave.disabled = true;
     if (elements.btnSaveAs) {
       elements.btnSaveAs.disabled = true;
     }
 
     try {
+      await syncPreviewWithEditorBeforeSave();
+      const spec = state.currentSpec;
+      const content = state.editor ? state.editor.getValue() : '';
+      const overwriteOriginal =
+        !options.saveAs &&
+        spec.kind === 'file' &&
+        typeof spec.saveToken === 'string' &&
+        spec.saveToken.length > 0;
+      const mode = overwriteOriginal ? 'save' : 'saveAs';
       const result = await api.saveSpec({
         content,
         suggestedName: spec.name,
