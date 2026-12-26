@@ -244,7 +244,11 @@ function createAppServer({
 
     const { pathname } = parsedUrl;
 
-    if (pathname === '/' || pathname === '/index.html') {
+    if (
+      pathname === '/' ||
+      pathname === '/index.html' ||
+      /^\/render\/\d+$/.test(pathname)
+    ) {
       const indexPath = path.join(rendererDir, 'index.html');
       try {
         const body = await fsp.readFile(indexPath);

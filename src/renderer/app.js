@@ -1523,6 +1523,18 @@
     }
   }
 
+  function updateSwaggerUiRoute(renderToken) {
+    const targetPath = `/render/${renderToken}`;
+    if (window.location.pathname === targetPath) {
+      return;
+    }
+    try {
+      window.history.replaceState(null, '', targetPath);
+    } catch {
+      // Keep the current URL if the history API is unavailable.
+    }
+  }
+
   function renderSpec(spec, options = {}) {
     if (!spec || typeof spec.url !== 'string' || spec.url.length === 0) {
       showToast(t('toast.invalidSpec'));
@@ -1551,6 +1563,10 @@
 
     const renderToken = state.renderToken + 1;
     state.renderToken = renderToken;
+    // Swagger UI caches the OpenAPI 3.1 Models wrapper by pathname. Changing
+    // the route for every render forces it to rebuild with the new system so
+    // added or updated schemas are shown instead of stale ones.
+    updateSwaggerUiRoute(renderToken);
     state.currentSpec = spec;
     syncRememberedFilePath(spec);
     updateSpecIndicator(spec);

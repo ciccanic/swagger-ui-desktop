@@ -199,6 +199,14 @@ test('rifiuta metodi non consentiti, Host estranei e percorsi sconosciuti', asyn
 
   const missing = await rawRequest('/non-esiste');
   assert.equal(missing.status, 404);
+
+  const renderRoute = await rawRequest('/render/2');
+  assert.equal(renderRoute.status, 200);
+  assert.match(renderRoute.headers['content-type'], /^text\/html/);
+  assert.match(renderRoute.body, /Swagger UI Desktop/);
+
+  const invalidRenderRoute = await rawRequest('/render/not-a-number');
+  assert.equal(invalidRenderRoute.status, 404);
 });
 
 test('serve specifiche locali e $ref relativi solo con token e root validi', async () => {
