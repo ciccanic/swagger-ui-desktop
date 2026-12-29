@@ -137,6 +137,10 @@ module.exports = {
     "Replace...",
     "Check for new versions",
     "Update available: {version}",
+    "The file \"{path}\" was modified by another application. Do you want to reload it?",
+    "File modified externally",
+    "The file \"{path}\" was modified by another application. Do you want to save anyway?",
+    "Save anyway",
   ],
 
   it: [
@@ -275,6 +279,10 @@ module.exports = {
     "Sostituisci...",
     "Controlla nuove versioni",
     "Aggiornamento disponibile: {version}",
+    "Il file \"{path}\" è stato modificato da un'altra applicazione. Vuoi ricaricarlo?",
+    "File modificato esternamente",
+    "Il file \"{path}\" è stato modificato da un'altra applicazione. Vuoi salvare comunque?",
+    "Salva comunque",
   ],
 
   es: [
@@ -413,6 +421,10 @@ module.exports = {
     "Reemplazar...",
     "Buscar nuevas versiones",
     "Actualización disponible: {version}",
+    "El archivo \"{path}\" ha sido modificado por otra aplicación. ¿Quieres recargarlo?",
+    "Archivo modificado externamente",
+    "El archivo \"{path}\" ha sido modificado por otra aplicación. ¿Deseas guardarlo de todos modos?",
+    "Guardar de todos modos",
   ],
 
   fr: [
@@ -551,6 +563,10 @@ module.exports = {
     "Remplacer...",
     "Rechercher de nouvelles versions",
     "Mise à jour disponible : {version}",
+    "Le fichier « {path} » a été modifié par une autre application. Voulez-vous le recharger ?",
+    "Fichier modifié en externe",
+    "Le fichier « {path} » a été modifié par une autre application. Voulez-vous l'enregistrer quand même ?",
+    "Enregistrer quand même",
   ],
 
   de: [
@@ -689,6 +705,10 @@ module.exports = {
     "Ersetzen...",
     "Nach neuen Versionen suchen",
     "Update verfügbar: {version}",
+    "Die Datei „{path}“ wurde von einer anderen Anwendung geändert. Möchten Sie sie neu laden?",
+    "Datei extern geändert",
+    "Die Datei „{path}“ wurde von einer anderen Anwendung geändert. Möchten Sie sie trotzdem speichern?",
+    "Trotzdem speichern",
   ],
 
   pt: [
@@ -827,6 +847,10 @@ module.exports = {
     "Substituir...",
     "Verificar novas versões",
     "Atualização disponível: {version}",
+    "O ficheiro \"{path}\" foi modificado por outra aplicação. Pretende recarregá-lo?",
+    "Ficheiro modificado externamente",
+    "O ficheiro \"{path}\" foi modificado por outra aplicação. Ainda assim, pretende guardá-lo?",
+    "Guardar mesmo assim",
   ],
 
   'pt-BR': [
@@ -965,6 +989,10 @@ module.exports = {
     "Substituir...",
     "Verificar novas versões",
     "Atualização disponível: {version}",
+    "O arquivo \"{path}\" foi modificado por outro aplicativo. Deseja recarregá-lo?",
+    "Arquivo modificado externamente",
+    "O arquivo \"{path}\" foi modificado por outro aplicativo. Deseja salvá-lo mesmo assim?",
+    "Salvar mesmo assim",
   ],
 
   nl: [
@@ -1103,5 +1131,9 @@ module.exports = {
     "Vervangen...",
     "Controleren op nieuwe versies",
     "Update beschikbaar: {version}",
+    "Het bestand \"{path}\" is gewijzigd door een andere applicatie. Wilt u het opnieuw laden?",
+    "Bestand extern gewijzigd",
+    "Het bestand \"{path}\" is gewijzigd door een andere applicatie. Wilt u het toch opslaan?",
+    "Toch opslaan",
   ],
 };

@@ -43,6 +43,14 @@
     urlInput: document.getElementById('url-input'),
     urlError: document.getElementById('url-error'),
     urlCancel: document.getElementById('url-cancel'),
+    externalReloadDialog: document.getElementById('external-reload-dialog'),
+    externalReloadMessage: document.getElementById('external-reload-message'),
+    externalReloadCancel: document.getElementById('external-reload-cancel'),
+    externalReloadConfirm: document.getElementById('external-reload-confirm'),
+    externalChangeDialog: document.getElementById('external-change-dialog'),
+    externalChangeMessage: document.getElementById('external-change-message'),
+    externalChangeCancel: document.getElementById('external-change-cancel'),
+    externalChangeProceed: document.getElementById('external-change-proceed'),
     dropOverlay: document.getElementById('drop-overlay'),
     toast: document.getElementById('toast'),
     toastMessage: document.getElementById('toast-message'),
@@ -77,6 +85,8 @@
     searchMarks: [],
     searchPattern: null,
     searchTimer: null,
+    saveInProgress: false,
+    externalCheckToken: 0,
     settings: {
       editorPosition: 'left',
       liveUpdateEnabled: true,
@@ -96,6 +106,7 @@
   const LIVE_UPDATE_DELAY_MIN_MS = 500;
   const LIVE_UPDATE_DELAY_MAX_MS = 5000;
   const LAST_FILE_PATH_KEY = 'swaggerDesktop.lastFilePath';
+  const FILE_MODIFIED_KEY = 'swaggerDesktop.fileLastModified';
   const EDITOR_WIDTH_KEY = 'swaggerDesktop.editorWidth';
   const EDITOR_HEIGHT_KEY = 'swaggerDesktop.editorHeight';
   const MAX_SEARCH_MATCHES = 1000;
@@ -323,6 +334,10 @@
       return;
     }
     state.unsavedChanges = dirty;
+    if (elements.specPill) {
+      elements.specPill.classList.toggle('is-modified', dirty);
+      elements.specPill.dataset.modified = dirty ? 'true' : 'false';
+    }
     if (api && typeof api.setUnsavedChanges === 'function') {
       api.setUnsavedChanges(dirty);
     }
@@ -811,6 +826,244 @@
     }
   }
 
+  function storeFileModifiedAt(filePath, modifiedAt) {
+    try {
+      if (
+        typeof filePath === 'string' &&
+        filePath.length > 0 &&
+        Number.isFinite(modifiedAt)
+      ) {
+        window.sessionStorage.setItem(
+          FILE_MODIFIED_KEY,
+          JSON.stringify({ filePath, modifiedAt }),
+        );
+      } else {
+        window.sessionStorage.removeItem(FILE_MODIFIED_KEY);
+      }
+    } catch {
+      // sessionStorage may be unavailable.
+    }
+  }
+
+  function clearFileModifiedAt() {
+    storeFileModifiedAt('', null);
+  }
+
+  function syncFileModifiedTracking(spec) {
+    if (
+      spec &&
+      spec.kind === 'file' &&
+      typeof spec.filePath === 'string' &&
+      spec.filePath.length > 0 &&
+      Number.isFinite(spec.modifiedAt)
+    ) {
+      storeFileModifiedAt(spec.filePath, spec.modifiedAt);
+    } else {
+      clearFileModifiedAt();
+    }
+  }
+
+  function readStoredFileModifiedAt() {
+    try {
+      const raw = window.sessionStorage.getItem(FILE_MODIFIED_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        typeof parsed.filePath !== 'string' ||
+        !Number.isFinite(parsed.modifiedAt)
+      ) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  async function getExternalModificationStatus(spec) {
+    if (
+      !api ||
+      !spec ||
+      spec.kind !== 'file' ||
+      typeof spec.filePath !== 'string' ||
+      typeof spec.saveToken !== 'string'
+    ) {
+      return { changed: false, modifiedAt: null, ok: false };
+    }
+    const stored = readStoredFileModifiedAt();
+    if (!stored || stored.filePath !== spec.filePath) {
+      return { changed: false, modifiedAt: null, ok: false };
+    }
+    try {
+      const result = await api.getFileModifiedTime(spec.saveToken);
+      if (!result || !result.ok) {
+        return { changed: true, modifiedAt: null, ok: false };
+      }
+      return {
+        changed:
+          !Number.isFinite(result.modifiedAt) ||
+          Number(result.modifiedAt) !== stored.modifiedAt,
+        modifiedAt: Number.isFinite(result.modifiedAt)
+          ? Number(result.modifiedAt)
+          : null,
+        ok: Boolean(Number.isFinite(result.modifiedAt)),
+      };
+    } catch {
+      return { changed: true, modifiedAt: null, ok: false };
+    }
+  }
+
+  function promptExternalFileReload(filePath) {
+    const dialog = elements.externalReloadDialog;
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      return Promise.resolve(
+        window.confirm(
+          t('dialog.externalReload.message', {
+            path: filePath || state.currentSpec?.name || '',
+          }),
+        ),
+      );
+    }
+    return new Promise((resolve) => {
+      if (dialog.open) {
+        dialog.close();
+      }
+      elements.externalReloadMessage.textContent = t(
+        'dialog.externalReload.message',
+        { path: filePath || state.currentSpec?.name || '' },
+      );
+
+      let reload = false;
+      const onCancel = () => {
+        reload = false;
+        if (dialog.open) {
+          dialog.close();
+        }
+      };
+      const onReload = () => {
+        reload = true;
+        if (dialog.open) {
+          dialog.close();
+        }
+      };
+      const onBackdrop = (event) => {
+        if (event.target === dialog) {
+          onCancel();
+        }
+      };
+      const onClose = () => {
+        elements.externalReloadCancel.removeEventListener('click', onCancel);
+        elements.externalReloadConfirm.removeEventListener('click', onReload);
+        dialog.removeEventListener('click', onBackdrop);
+        dialog.removeEventListener('close', onClose);
+        resolve(reload);
+      };
+
+      elements.externalReloadCancel.addEventListener('click', onCancel);
+      elements.externalReloadConfirm.addEventListener('click', onReload);
+      dialog.addEventListener('click', onBackdrop);
+      dialog.addEventListener('close', onClose);
+      dialog.showModal();
+      elements.externalReloadCancel.focus();
+    });
+  }
+
+  async function checkExternalModificationOnFocus() {
+    if (
+      state.saveInProgress ||
+      (elements.externalReloadDialog && elements.externalReloadDialog.open) ||
+      (elements.externalChangeDialog && elements.externalChangeDialog.open)
+    ) {
+      return;
+    }
+    const spec = state.currentSpec;
+    if (!spec || spec.kind !== 'file') {
+      return;
+    }
+    const token = state.externalCheckToken + 1;
+    state.externalCheckToken = token;
+    const status = await getExternalModificationStatus(spec);
+    if (
+      token !== state.externalCheckToken ||
+      state.currentSpec !== spec ||
+      !status.changed
+    ) {
+      return;
+    }
+    const shouldReload = await promptExternalFileReload(spec.filePath);
+    if (state.currentSpec !== spec) {
+      return;
+    }
+    if (shouldReload) {
+      await reloadCurrentSpec();
+      return;
+    }
+    if (status.ok) {
+      spec.modifiedAt = status.modifiedAt;
+      storeFileModifiedAt(spec.filePath, status.modifiedAt);
+    } else {
+      clearFileModifiedAt();
+    }
+  }
+
+  function promptExternalModificationOverwrite(filePath) {
+    const dialog = elements.externalChangeDialog;
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      return Promise.resolve(
+        window.confirm(
+          t('dialog.externalChange.message', {
+            path: filePath || state.currentSpec?.name || '',
+          }),
+        ),
+      );
+    }
+    return new Promise((resolve) => {
+      if (dialog.open) {
+        dialog.close();
+      }
+      elements.externalChangeMessage.textContent = t(
+        'dialog.externalChange.message',
+        { path: filePath || state.currentSpec?.name || '' },
+      );
+
+      let accepted = false;
+      const onCancel = () => {
+        accepted = false;
+        if (dialog.open) {
+          dialog.close();
+        }
+      };
+      const onProceed = () => {
+        accepted = true;
+        if (dialog.open) {
+          dialog.close();
+        }
+      };
+      const onBackdrop = (event) => {
+        if (event.target === dialog) {
+          onCancel();
+        }
+      };
+      const onClose = () => {
+        elements.externalChangeCancel.removeEventListener('click', onCancel);
+        elements.externalChangeProceed.removeEventListener('click', onProceed);
+        dialog.removeEventListener('click', onBackdrop);
+        dialog.removeEventListener('close', onClose);
+        resolve(accepted);
+      };
+
+      elements.externalChangeCancel.addEventListener('click', onCancel);
+      elements.externalChangeProceed.addEventListener('click', onProceed);
+      dialog.addEventListener('click', onBackdrop);
+      dialog.addEventListener('close', onClose);
+      dialog.showModal();
+      elements.externalChangeCancel.focus();
+    });
+  }
+
   function clearJumpHighlight() {
     if (state.editor && Number.isInteger(state.jumpHighlightLine)) {
       try {
@@ -910,7 +1163,7 @@
     setEditorStatus('ready', t('editor.status.ready'));
   }
 
-  async function loadEditorContent(spec) {
+  async function loadEditorContent(spec, options = {}) {
     cancelLiveUpdate();
     const loadToken = state.editorLoadToken + 1;
     state.editorLoadToken = loadToken;
@@ -943,7 +1196,11 @@
     }
 
     try {
-      const result = await api.readSpec(spec.url);
+      const readUrl =
+        options.reload && spec.kind === 'url'
+          ? appendCacheBuster(spec.url)
+          : spec.url;
+      const result = await api.readSpec(readUrl);
       if (loadToken !== state.editorLoadToken || state.currentSpec !== spec) {
         return;
       }
@@ -1567,11 +1824,15 @@
     // the route for every render forces it to rebuild with the new system so
     // added or updated schemas are shown instead of stale ones.
     updateSwaggerUiRoute(renderToken);
+    if (state.currentSpec !== spec) {
+      state.externalCheckToken += 1;
+      syncFileModifiedTracking(spec);
+    }
     state.currentSpec = spec;
     syncRememberedFilePath(spec);
     updateSpecIndicator(spec);
     if (!options.preserveEditor) {
-      void loadEditorContent(spec);
+      void loadEditorContent(spec, options);
     }
     setLoading(true);
 
@@ -1701,16 +1962,30 @@
     return renderPromise;
   }
 
-  function reloadCurrentSpec() {
-    if (!state.currentSpec) {
+  async function reloadCurrentSpec() {
+    const spec = state.currentSpec;
+    if (!spec) {
       return;
     }
     cancelLiveUpdate();
-    if (state.editor && state.editor.getValue().trim().length > 0) {
-      void applyLiveContent({ force: true });
-    } else {
-      renderSpec(state.currentSpec, { reload: true });
+    if (spec.kind === 'file' && typeof spec.filePath === 'string' && api) {
+      try {
+        const result = await api.openSpecPath(spec.filePath);
+        if (!result || !result.ok || !result.spec) {
+          showToast(
+            t('toast.openFileFailed', {
+              error: (result && result.error) || t('toast.unknownError'),
+            }),
+          );
+          return;
+        }
+        renderSpec(result.spec);
+      } catch (error) {
+        showToast(t('toast.openFileFailed', { error: errorMessage(error) }));
+      }
+      return;
     }
+    renderSpec(spec, { reload: true });
   }
 
   function renderDemoMenu() {
@@ -1878,22 +2153,40 @@
       showToast(t('toast.invalidSpec'));
       return;
     }
+    if (state.saveInProgress) {
+      return;
+    }
 
+    const spec = state.currentSpec;
+    const overwriteOriginal =
+      !options.saveAs &&
+      spec.kind === 'file' &&
+      typeof spec.saveToken === 'string' &&
+      spec.saveToken.length > 0;
+    const mode = overwriteOriginal ? 'save' : 'saveAs';
+    state.saveInProgress = true;
+    state.externalCheckToken += 1;
     elements.btnSave.disabled = true;
     if (elements.btnSaveAs) {
       elements.btnSaveAs.disabled = true;
     }
 
     try {
+      if (overwriteOriginal) {
+        const status = await getExternalModificationStatus(spec);
+        if (state.currentSpec !== spec) {
+          return;
+        }
+        if (status.changed) {
+          const proceed = await promptExternalModificationOverwrite(spec.filePath);
+          if (!proceed || state.currentSpec !== spec) {
+            return;
+          }
+        }
+      }
+
       await syncPreviewWithEditorBeforeSave();
-      const spec = state.currentSpec;
       const content = state.editor ? state.editor.getValue() : '';
-      const overwriteOriginal =
-        !options.saveAs &&
-        spec.kind === 'file' &&
-        typeof spec.saveToken === 'string' &&
-        spec.saveToken.length > 0;
-      const mode = overwriteOriginal ? 'save' : 'saveAs';
       const result = await api.saveSpec({
         content,
         suggestedName: spec.name,
@@ -1921,6 +2214,27 @@
           };
           updateSpecIndicator(state.currentSpec);
         }
+        let savedModifiedAt = Number.isFinite(result.modifiedAt)
+          ? result.modifiedAt
+          : null;
+        if (
+          !Number.isFinite(savedModifiedAt) &&
+          result.saveToken &&
+          typeof api.getFileModifiedTime === 'function'
+        ) {
+          try {
+            const timestamp = await api.getFileModifiedTime(result.saveToken);
+            if (timestamp && timestamp.ok && Number.isFinite(timestamp.modifiedAt)) {
+              savedModifiedAt = timestamp.modifiedAt;
+            }
+          } catch {
+            savedModifiedAt = null;
+          }
+        }
+        if (state.currentSpec) {
+          state.currentSpec.modifiedAt = savedModifiedAt;
+          syncFileModifiedTracking(state.currentSpec);
+        }
         syncRememberedFilePath(state.currentSpec);
         if (typeof result.content === 'string') {
           setEditorContent(
@@ -1933,6 +2247,7 @@
     } catch (error) {
       showToast(t('toast.saveFailed', { error: errorMessage(error) }));
     } finally {
+      state.saveInProgress = false;
       elements.btnSave.disabled = false;
       if (elements.btnSaveAs) {
         elements.btnSaveAs.disabled = false;
@@ -2051,6 +2366,10 @@
     initEditor();
     initEditorResizer();
 
+    window.addEventListener('focus', () => {
+      void checkExternalModificationOnFocus();
+    });
+
     window.addEventListener(
       'keydown',
       (event) => {
@@ -2159,7 +2478,9 @@
       });
     }
     elements.btnDemo.addEventListener('click', toggleDemoMenu);
-    elements.btnReload.addEventListener('click', reloadCurrentSpec);
+    elements.btnReload.addEventListener('click', () => {
+      void reloadCurrentSpec();
+    });
     if (elements.btnUpdate) {
       elements.btnUpdate.addEventListener('click', () => {
         if (!api) {
@@ -2265,7 +2586,7 @@
       } else if (action === 'replace') {
         openReplaceDialog();
       } else if (action === 'reload') {
-        reloadCurrentSpec();
+        void reloadCurrentSpec();
       } else if (action === 'sample') {
         loadSampleSpec();
       } else if (typeof action === 'string' && action.startsWith('demo:')) {

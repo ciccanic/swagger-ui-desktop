@@ -129,6 +129,10 @@ const KEYS = Object.freeze([
   'menu.replace',
   'settings.checkUpdatesOnStartup',
   'update.available',
+  'dialog.externalReload.message',
+  'dialog.externalChange.title',
+  'dialog.externalChange.message',
+  'dialog.externalChange.proceed',
 ]);
 
 const LOCALES = Object.assign(

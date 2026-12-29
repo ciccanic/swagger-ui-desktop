@@ -142,6 +142,21 @@ body {
   white-space: nowrap;
 }
 
+.spec-pill.is-modified {
+  background: rgba(255, 196, 92, 0.08);
+  border-color: rgba(255, 196, 92, 0.45);
+}
+
+.spec-pill.is-modified .spec-dot {
+  background: #ffc45c;
+  box-shadow: 0 0 0 3px rgba(255, 196, 92, 0.16);
+}
+
+.spec-pill.is-modified .spec-name {
+  color: #ffd479;
+  font-style: italic;
+}
+
 .app-actions {
   display: flex;
   flex: none;

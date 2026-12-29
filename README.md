@@ -30,6 +30,12 @@ npm package [`swagger-ui-dist`](https://www.npmjs.com/package/swagger-ui-dist)
   original format, when the specification was loaded from a local file;
   otherwise it behaves like **Save as…**. Both commands are also available in
   the **File** menu.
+- External file change detection: the last modification timestamp of the open
+  local file is kept in `sessionStorage`; when the window regains focus the app
+  offers to reload the file or keep the current version, and before **Save**
+  (`Ctrl+S`) asks whether to overwrite it anyway.
+- The toolbar file badge switches to italic amber when the editor has unsaved
+  changes and returns to its default style after saving.
 - Export the editor content as **YAML** (`.yaml`/`.yml`) or **JSON** (`.json`)
   via **Save as…** (`Ctrl+Shift+S`), directly in the system save dialog with
   YAML/JSON filters only. The format is inferred from the selected file
@@ -246,7 +252,12 @@ sudo snap remove swagger-ui-desktop
   specifications, remote URLs or anything not loaded from a local file, it
   behaves like **Save as…**. With **Reopen last file at startup** enabled, the path of
   the last loaded local file is stored in `localStorage`; loading a demo or a
-  remote URL clears it, and **Save as…** updates it to the new file.
+  remote URL clears it, and **Save as…** updates it to the new file. The last
+  modification timestamp is stored in `sessionStorage` when a local file is
+  opened and updated after each save; if another application changes the file,
+  focusing the window offers to reload it from disk or keep the current version
+  (**Cancel**, which acknowledges the external change so the prompt is not
+  shown again), and **Save** asks for confirmation before overwriting it.
 - **Save as…** (`Ctrl+Shift+S`, also in **File → Save as…**) opens the system
   save dialog with YAML (`.yaml`/`.yml`) and JSON (`.json`) filters only. The
   output format is inferred from the selected file extension; if the name has
@@ -263,7 +274,8 @@ sudo snap remove swagger-ui-desktop
   **OpenAPI 3.1 Petstore** (`assets/sample/openapi-3.1.0.yaml`) or
   **OpenAPI 3.2 Petstore** (`assets/sample/openapi-3.2.0.yaml`). The same demos
   are available from **File → Load demo specification**. The reload button (or
-  `Ctrl+R`) reloads the preview using the current editor content.
+  `Ctrl+R`) reloads the current local file from disk, or re-downloads the
+  remote URL, updating both the editor content and the Swagger UI preview.
 - `Ctrl+Shift+I` opens developer tools; the `?` menu shows version information.
 
 ### Notes and limitations

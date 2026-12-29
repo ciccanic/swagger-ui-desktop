@@ -137,6 +137,10 @@ module.exports = {
     "替换...",
     "检查新版本",
     "有可用更新：{version}",
+    "文件“{path}”已被其他应用程序修改。是否重新加载？",
+    "文件已被外部修改",
+    "文件“{path}”已被其他应用程序修改。是否仍要保存？",
+    "仍然保存",
   ],
 
   'zh-TW': [
@@ -275,6 +279,10 @@ module.exports = {
     "取代...",
     "檢查新版本",
     "有可用更新：{version}",
+    "檔案「{path}」已被其他應用程式修改。是否重新載入？",
+    "檔案已被外部修改",
+    "檔案「{path}」已被其他應用程式修改。是否仍要儲存？",
+    "仍然儲存",
   ],
 
   ja: [
@@ -413,6 +421,10 @@ module.exports = {
     "置換...",
     "新しいバージョンを確認",
     "更新が利用可能です: {version}",
+    "ファイル \"{path}\" が別のアプリケーションによって変更されました。再読み込みしますか？",
+    "ファイルが外部で変更されました",
+    "ファイル \"{path}\" が別のアプリケーションによって変更されました。それでも保存しますか？",
+    "それでも保存",
   ],
 
   ko: [
@@ -551,6 +563,10 @@ module.exports = {
     "바꾸기...",
     "새 버전 확인",
     "업데이트 사용 가능: {version}",
+    "파일 \"{path}\"이(가) 다른 응용 프로그램에서 수정되었습니다. 다시 불러오시겠습니까?",
+    "파일이 외부에서 수정됨",
+    "파일 \"{path}\"이(가) 다른 응용 프로그램에서 수정되었습니다. 그래도 저장하시겠습니까?",
+    "그래도 저장",
   ],
 
   vi: [
@@ -689,6 +705,10 @@ module.exports = {
     "Thay thế...",
     "Kiểm tra phiên bản mới",
     "Có bản cập nhật: {version}",
+    "Tệp \"{path}\" đã bị một ứng dụng khác sửa đổi. Bạn có muốn tải lại không?",
+    "Tệp bị sửa đổi từ bên ngoài",
+    "Tệp \"{path}\" đã bị một ứng dụng khác sửa đổi. Bạn vẫn muốn lưu chứ?",
+    "Vẫn lưu",
   ],
 
   th: [
@@ -827,6 +847,10 @@ module.exports = {
     "แทนที่...",
     "ตรวจสอบเวอร์ชันใหม่",
     "มีการอัปเดต: {version}",
+    "ไฟล์ \"{path}\" ถูกแก้ไขโดยแอปพลิเคชันอื่น ต้องการโหลดซ้ำหรือไม่?",
+    "ไฟล์ถูกแก้ไขจากภายนอก",
+    "ไฟล์ \"{path}\" ถูกแก้ไขโดยแอปพลิเคชันอื่น ต้องการบันทึกต่อไปหรือไม่?",
+    "บันทึกต่อไป",
   ],
 
   id: [
@@ -965,5 +989,9 @@ module.exports = {
     "Ganti...",
     "Periksa versi baru",
     "Pembaruan tersedia: {version}",
+    "File \"{path}\" telah diubah oleh aplikasi lain. Muat ulang?",
+    "File diubah secara eksternal",
+    "File \"{path}\" telah diubah oleh aplikasi lain. Tetap simpan?",
+    "Tetap simpan",
   ],
 };

@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('swaggerDesktop', {
   prepareLiveSpec: (payload) => ipcRenderer.invoke('spec:prepare-live', payload),
   locateOperation: (payload) => ipcRenderer.invoke('spec:locate-operation', payload),
   locateSchema: (payload) => ipcRenderer.invoke('spec:locate-schema', payload),
+  getFileModifiedTime: (saveToken) =>
+    ipcRenderer.invoke('spec:file-modified-time', saveToken),
   saveSpec: (payload) => ipcRenderer.invoke('spec:save', payload),
   openUpdateReleasePage: () => ipcRenderer.invoke('update:open-release'),
   setUnsavedChanges: (value) => ipcRenderer.send('editor:unsaved-changes', Boolean(value)),

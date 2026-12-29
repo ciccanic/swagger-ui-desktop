@@ -137,6 +137,10 @@ module.exports = {
     "Ersätt...",
     "Sök efter nya versioner",
     "Uppdatering tillgänglig: {version}",
+    "Filen \"{path}\" har ändrats av ett annat program. Vill du läsa in den igen?",
+    "Filen ändrad externt",
+    "Filen \"{path}\" har ändrats av ett annat program. Vill du spara ändå?",
+    "Spara ändå",
   ],
 
   da: [
@@ -275,6 +279,10 @@ module.exports = {
     "Erstat...",
     "Søg efter nye versioner",
     "Opdatering tilgængelig: {version}",
+    "Filen \"{path}\" er blevet ændret af et andet program. Vil du genindlæse den?",
+    "Fil ændret eksternt",
+    "Filen \"{path}\" er blevet ændret af et andet program. Vil du gemme alligevel?",
+    "Gem alligevel",
   ],
 
   nb: [
@@ -413,6 +421,10 @@ module.exports = {
     "Erstatt...",
     "Se etter nye versjoner",
     "Oppdatering tilgjengelig: {version}",
+    "Filen \"{path}\" er endret av et annet program. Vil du laste den inn på nytt?",
+    "Fil endret eksternt",
+    "Filen \"{path}\" er endret av et annet program. Vil du lagre likevel?",
+    "Lagre likevel",
   ],
 
   fi: [
@@ -551,6 +563,10 @@ module.exports = {
     "Korvaa...",
     "Tarkista uudet versiot",
     "Päivitys saatavilla: {version}",
+    "Tiedostoa \"{path}\" on muokannut toinen sovellus. Haluatko ladata sen uudelleen?",
+    "Tiedosto muutettu ulkoisesti",
+    "Tiedostoa \"{path}\" on muokannut toinen sovellus. Haluatko tallentaa silti?",
+    "Tallenna silti",
   ],
 
   pl: [
@@ -689,6 +705,10 @@ module.exports = {
     "Zamień...",
     "Sprawdzaj nowe wersje",
     "Dostępna aktualizacja: {version}",
+    "Plik \"{path}\" został zmodyfikowany przez inną aplikację. Czy chcesz go ponownie wczytać?",
+    "Plik zmodyfikowany zewnętrznie",
+    "Plik \"{path}\" został zmodyfikowany przez inną aplikację. Czy chcesz go mimo to zapisać?",
+    "Zapisz mimo to",
   ],
 
   cs: [
@@ -827,6 +847,10 @@ module.exports = {
     "Nahradit...",
     "Zkontrolovat nové verze",
     "K dispozici je aktualizace: {version}",
+    "Soubor \"{path}\" byl upraven jinou aplikací. Chcete jej načíst znovu?",
+    "Soubor změněn externě",
+    "Soubor \"{path}\" byl upraven jinou aplikací. Chcete jej přesto uložit?",
+    "Přesto uložit",
   ],
 
   ro: [
@@ -965,6 +989,10 @@ module.exports = {
     "Înlocuiește...",
     "Verifică versiuni noi",
     "Actualizare disponibilă: {version}",
+    "Fișierul \"{path}\" a fost modificat de o altă aplicație. Doriți să îl reîncărcați?",
+    "Fișier modificat extern",
+    "Fișierul \"{path}\" a fost modificat de o altă aplicație. Doriți să îl salvați oricum?",
+    "Salvează oricum",
   ],
 
   hu: [
@@ -1103,6 +1131,10 @@ module.exports = {
     "Csere...",
     "Új verziók keresése",
     "Frissítés elérhető: {version}",
+    "A(z) \"{path}\" fájlt egy másik alkalmazás módosította. Újra szeretné betölteni?",
+    "Fájl külső módosítása",
+    "A(z) \"{path}\" fájlt egy másik alkalmazás módosította. Mégis mented?",
+    "Mentés mindenképp",
   ],
 
   bg: [
@@ -1241,6 +1273,10 @@ module.exports = {
     "Заместване...",
     "Проверка за нови версии",
     "Налична е актуализация: {version}",
+    "Файлът \"{path}\" е бил променен от друго приложение. Искате ли да го презаредите?",
+    "Файлът е променен външно",
+    "Файлът \"{path}\" е бил променен от друго приложение. Искате ли да го запазите въпреки това?",
+    "Запази въпреки това",
   ],
 
   el: [
@@ -1379,5 +1415,9 @@ module.exports = {
     "Αντικατάσταση...",
     "Έλεγχος για νέες εκδόσεις",
     "Διαθέσιμη ενημέρωση: {version}",
+    "Το αρχείο \"{path}\" τροποποιήθηκε από άλλη εφαρμογή. Θέλετε να φορτωθεί ξανά;",
+    "Το αρχείο τροποποιήθηκε εξωτερικά",
+    "Το αρχείο \"{path}\" τροποποιήθηκε από άλλη εφαρμογή. Θέλετε να αποθηκευτεί παρ' όλα αυτά;",
+    "Αποθήκευση παρ' όλα αυτά",
   ],
 };

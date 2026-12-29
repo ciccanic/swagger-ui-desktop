@@ -456,6 +456,32 @@
       </form>
     </dialog>
 
+    <dialog class="dialog" id="external-reload-dialog" aria-labelledby="external-reload-dialog-title">
+      <form id="external-reload-form">
+        <h2 id="external-reload-dialog-title" data-i18n="dialog.externalChange.title">File modified externally</h2>
+        <p class="dialog-description" id="external-reload-message" data-i18n="dialog.externalReload.message">
+          The file "{path}" was modified by another application. Do you want to reload it?
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" id="external-reload-cancel" data-i18n="dialog.cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="external-reload-confirm" data-i18n="toolbar.reload">Reload</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="external-change-dialog" aria-labelledby="external-change-dialog-title">
+      <form id="external-change-form">
+        <h2 id="external-change-dialog-title" data-i18n="dialog.externalChange.title">File modified externally</h2>
+        <p class="dialog-description" id="external-change-message" data-i18n="dialog.externalChange.message">
+          The file "{path}" was modified by another application. Do you want to save anyway?
+        </p>
+        <div class="dialog-actions">
+          <button type="button" class="btn" id="external-change-cancel" data-i18n="dialog.cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="external-change-proceed" data-i18n="dialog.externalChange.proceed">Save anyway</button>
+        </div>
+      </form>
+    </dialog>
+
     <div class="toast" id="toast" data-kind="warning" role="alert" hidden>
       <svg class="toast-icon toast-icon-warning" viewBox="0 0 20 20" aria-hidden="true">
         <path

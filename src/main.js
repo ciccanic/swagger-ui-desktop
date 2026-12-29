@@ -319,6 +319,7 @@ async function registerLocalSpec(filePath, options = {}) {
     name: path.basename(requestedPath),
     tooltip: requestedPath,
     url: specUrl,
+    modifiedAt: stat.mtimeMs,
   };
   if (options.allowSave !== false) {
     spec.filePath = requestedPath;
@@ -786,6 +787,32 @@ function registerIpcHandlers() {
     }
   });
 
+  ipcMain.handle('spec:file-modified-time', async (event, saveToken) => {
+    if (!isTrustedSender(event)) {
+      return { ok: false, error: tr('error.unauthorized') };
+    }
+    const target =
+      typeof saveToken === 'string' ? saveTargets.get(saveToken) : null;
+    if (!target) {
+      return { ok: false, error: tr('error.unauthorized') };
+    }
+    try {
+      const stat = await fsp.stat(target.filePath);
+      if (!stat.isFile()) {
+        return { ok: false, error: tr('error.notAFile') };
+      }
+      return { ok: true, modifiedAt: stat.mtimeMs };
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error && error.code === 'ENOENT'
+            ? tr('error.fileNotFound')
+            : toUserMessage(error),
+      };
+    }
+  });
+
   ipcMain.handle('spec:save', async (event, payload) => {
     if (!isTrustedSender(event)) {
       return { ok: false, error: tr('error.unauthorized') };
@@ -889,6 +916,13 @@ async function saveSpecification(payload) {
     );
   }
 
+  let modifiedAt = null;
+  try {
+    modifiedAt = (await fsp.stat(finalPath)).mtimeMs;
+  } catch {
+    // The write succeeded; the renderer can request the timestamp separately.
+  }
+
   return {
     canceled: false,
     filePath: finalPath,
@@ -896,6 +930,7 @@ async function saveSpecification(payload) {
     format: targetFormat,
     saveToken: resultToken,
     content: output,
+    modifiedAt,
   };
 }
 
