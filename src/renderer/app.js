@@ -2237,10 +2237,27 @@
         }
         syncRememberedFilePath(state.currentSpec);
         if (typeof result.content === 'string') {
-          setEditorContent(
-            result.content,
-            result.format === 'json' ? 'json' : state.currentFormat,
-          );
+          const savedFormat = result.format === 'json' ? 'json' : 'yaml';
+          const savedWithoutFormatChange =
+            mode === 'save' &&
+            savedFormat === state.currentFormat &&
+            result.content === content;
+          if (savedWithoutFormatChange) {
+            // Keep the editor content, cursor, history and scroll position when
+            // overwriting a file in the same format. Just clear the dirty state.
+            state.lastAppliedContent = content;
+            state.baselineContent = content;
+            reportUnsavedChanges();
+            if (
+              !state.unsavedChanges &&
+              state.editor &&
+              state.editor.getValue() === content
+            ) {
+              setEditorStatus('ready', t('editor.status.ready'));
+            }
+          } else {
+            setEditorContent(result.content, savedFormat);
+          }
         }
         showToast(t('toast.saveSuccess', { path: result.filePath }), 2000, 'success');
       }

@@ -265,10 +265,13 @@ sudo snap remove swagger-ui-desktop
   is appended. The text is validated; if the selected format matches the
   content it is saved unchanged, otherwise it is converted. The default name
   comes from the current specification. After a successful **Save as…**, the
-  new file becomes the target for subsequent **Save** commands. After either
-  save command, the editor content is reloaded from the saved file so it
-  matches the file format and content (for example after a YAML → JSON
-  conversion).
+  new file becomes the target for subsequent **Save** commands. When
+  **Save** overwrites an existing file without changing its format, the editor
+  content, cursor, history and scroll position are kept intact and only the
+  unsaved/dirty state is cleared. After **Save as…** or when the saved format
+  differs from the editor format, the editor content is reloaded from the
+  saved file so it matches the file format and content (for example after a
+  YAML → JSON conversion).
 - **Demo** opens a menu to load one of the bundled Petstore demos:
   **OpenAPI 3.0 Petstore** (`assets/sample/openapi-3.0.0.yaml`),
   **OpenAPI 3.1 Petstore** (`assets/sample/openapi-3.1.0.yaml`) or
